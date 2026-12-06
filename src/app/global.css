@@ -16,8 +16,6 @@ button { font: inherit; color: inherit; }
 
 .glass {
   background: var(--glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow);
 }

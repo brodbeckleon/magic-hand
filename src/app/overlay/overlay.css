@@ -2,7 +2,9 @@
 .hand path:last-child { fill: white; }
 .hand[data-allowed="false"] path:first-child { stroke: var(--grey); opacity: 0.6; }
 .hand[data-allowed="false"] path:last-child { fill: var(--grey); opacity: 0.6; }
-.trail { opacity: 0.9; filter: drop-shadow(0 0 6px rgb(255 181 71 / 0.6)); }
+/* No glow filters on the overlays: they redraw on every analysed frame, and a filter made each redraw
+   expensive, on the GPU the models also need. */
+.trail { opacity: 0.95; }
 
 /* Status chip, top left (in .top-left, above the browser preview notice) */
 .status-chip {
@@ -53,11 +55,11 @@
 .arrow-flash .text { font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
 
 .arm-ring-track { stroke: rgb(255 255 255 / 0.25); }
-.arm-ring-fill { stroke: var(--teal); filter: drop-shadow(0 0 6px rgb(18 165 148 / 0.8)); }
+.arm-ring-fill { stroke: var(--teal); }
 
 /* Several presenters */
 .person-halo { stroke: transparent; transition: stroke 250ms; }
-.person[data-active="true"] .person-halo { stroke: var(--teal); filter: drop-shadow(0 0 12px rgb(18 165 148 / 0.9)); }
+.person[data-active="true"] .person-halo { stroke: var(--teal); }
 .person-dim { fill: rgb(8 8 12 / 0); transition: fill 250ms; }
 .person[data-active="false"] .person-dim { fill: rgb(8 8 12 / 0.35); }
 /* Label chips: "Controls the slides" on the active person, "Person N" on the others. */
@@ -69,7 +71,7 @@
 .reason .chip-bg { fill: rgb(40 28 8 / 0.92); stroke: var(--amber); stroke-width: 1.5px; }
 .reason .chip-text { fill: var(--amber); }
 .claim-track { stroke: rgb(255 255 255 / 0.25); }
-.claim-fill { stroke: var(--amber); filter: drop-shadow(0 0 6px rgb(255 181 71 / 0.8)); }
+.claim-fill { stroke: var(--amber); }
 .pose-hand { stroke: var(--teal); stroke-dasharray: 6 5; opacity: 0.9; }
 .wrist-crop { stroke: var(--amber); stroke-dasharray: 3 4; stroke-width: 1.5; opacity: 0; }
 html[data-dev="true"] .wrist-crop { opacity: 0.8; }

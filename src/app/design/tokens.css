@@ -14,10 +14,10 @@
   --grey: #a0a5aa;
   --danger: #ff6b5b;
 
-  --glass: rgb(22 22 30 / 0.55);
+  /* No blur behind glass panels (it was redrawn on every camera frame): a denser fill keeps text readable. */
+  --glass: rgb(22 22 30 / 0.74);
   --glass-strong: rgb(22 22 30 / 0.78);
   --glass-border: rgb(255 255 255 / 0.09);
-  --glass-blur: blur(18px) saturate(140%);
 
   --radius-s: 10px;
   --radius-m: 14px;
