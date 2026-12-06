@@ -37,7 +37,8 @@
     "speaker": "Speaker: person {{n}}",
     "speaker_none": "Nobody controls the slides",
     "key_focus": "Not sent: Magic Hand had the focus",
-    "key_failed": "Key could not be sent"
+    "key_failed": "Key could not be sent",
+    "ignored_uncalibrated": "Ignored: gestures not active yet"
   },
   "flash": {
     "next": "Next slide",
@@ -140,7 +141,8 @@
       "key_focus": "Not sent: click into your presentation",
       "key_failed": "Key could not be sent",
       "missed": "Missed (logged)",
-      "false": "False trigger (logged)"
+      "false": "False trigger (logged)",
+      "ignored_uncalibrated": "Not active yet: hold your hand still for 1 s first"
     },
     "takeover": "Taking over: {{p}} %",
     "slides": "Change slides",
@@ -157,7 +159,8 @@
       "slow": "Too slow",
       "still": "Hold still",
       "turn": "Not your turn",
-      "otherHand": "Other hand is active"
+      "otherHand": "Other hand is active",
+      "notArmed": "Hold still first"
     }
   },
   "tray": {
@@ -422,7 +425,8 @@
     "ignored_not_speaker": "Person {{n}} does not control the slides. To take over, hold up an open palm for 1 s.",
     "speaker": "Person {{n}} now controls the slides",
     "speaker_none": "Nobody controls the slides. The next swipe takes over.",
-    "key_failed": "The key could not be sent, the slide did not change. Check the Accessibility permission."
+    "key_failed": "The key could not be sent, the slide did not change. Check the Accessibility permission.",
+    "ignored_uncalibrated": "Gestures are not active yet: hold one hand still for about a second first, or click “Calibrate”."
   },
   "wizard": {
     "progress": "Step {{n}} of {{total}}",

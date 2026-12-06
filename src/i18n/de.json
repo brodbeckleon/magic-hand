@@ -37,7 +37,8 @@
     "speaker": "Am Wort: Person {{n}}",
     "speaker_none": "Niemand hat das Wort",
     "key_focus": "Nicht gesendet: Magic Hand hatte den Fokus",
-    "key_failed": "Taste konnte nicht gesendet werden"
+    "key_failed": "Taste konnte nicht gesendet werden",
+    "ignored_uncalibrated": "Ignoriert: Gesten noch nicht aktiv"
   },
   "flash": {
     "next": "Nächste Folie",
@@ -140,7 +141,8 @@
       "key_focus": "Nicht gesendet: in die Präsentation klicken",
       "key_failed": "Taste konnte nicht gesendet werden",
       "missed": "Verpasst (protokolliert)",
-      "false": "Fehlauslösung (protokolliert)"
+      "false": "Fehlauslösung (protokolliert)",
+      "ignored_uncalibrated": "Noch nicht aktiv: zuerst Hand 1 s ruhig halten"
     },
     "takeover": "Übernehmen: {{p}} %",
     "slides": "Folien wechseln",
@@ -157,7 +159,8 @@
       "slow": "Zu langsam",
       "still": "Ruhig halten",
       "turn": "Nicht am Wort",
-      "otherHand": "Andere Hand ist aktiv"
+      "otherHand": "Andere Hand ist aktiv",
+      "notArmed": "Erst ruhig halten"
     }
   },
   "tray": {
@@ -422,7 +425,8 @@
     "ignored_not_speaker": "Person {{n}} hat das Wort nicht. Zum Übernehmen die offene Hand 1 s hochhalten.",
     "speaker": "Person {{n}} wechselt jetzt die Folien",
     "speaker_none": "Niemand hat das Wort. Die nächste Wischgeste übernimmt.",
-    "key_failed": "Die Taste konnte nicht gesendet werden, die Folie hat nicht gewechselt. Bedienungshilfen-Berechtigung prüfen."
+    "key_failed": "Die Taste konnte nicht gesendet werden, die Folie hat nicht gewechselt. Bedienungshilfen-Berechtigung prüfen.",
+    "ignored_uncalibrated": "Gesten sind noch nicht aktiv: Halte zuerst eine Hand etwa eine Sekunde ruhig oder klicke auf «Kalibrieren»."
   },
   "wizard": {
     "progress": "Schritt {{n}} von {{total}}",
