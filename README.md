@@ -8,6 +8,7 @@ vollständig auf dem Gerät.
   Keynote, Google Slides oder einem PDF-Viewer.
 - **Erklärgesten werden ignoriert**: langsame, kurze oder steile Bewegungen lösen nichts aus.
 - **Schwebendes Kamerabild** beim Präsentieren: zeigt, ob die Hand erkannt wird.
+- **Auch ohne Gesten**: Tasten «Vorherige Folie» und «Nächste Folie» in der Leiste und im Menü.
 - **Mehrere Vortragende**: per Handzeichen übernehmen oder automatisch nach Sprechen und Bewegung.
 - **Auch auf Distanz**: hilft, wenn man weit von der Kamera entfernt steht.
 - **Privat**: keine Bilder werden gespeichert oder gesendet, die App braucht kein Internet.
@@ -93,7 +94,12 @@ Beim ersten Start führt eine kurze Einrichtung durch die Grundlagen. Jeder Schr
    analysiert, das Publikum ausserhalb nicht. Der Rahmen lässt sich mit der Maus oder den
    Pfeiltasten anpassen.
 3. **Hand ruhig halten**: ca. 1 Sekunde, bis der Ring voll ist. Erst danach sind Gesten aktiv;
-   vorher wechselt nie eine Folie.
+   vorher wechselt nie eine Folie. Bis dahin steht dort «Gesten sind aus» mit einem
+   Fortschrittsbalken, danach bestätigt **«Gesten sind jetzt aktiv»** den Abschluss.
+
+Jeder Schritt sagt in einem Satz, **warum** er nötig ist und **was danach** kommt. Wer wischt,
+bevor die Gesten aktiv sind, bekommt einen Hinweis, wie man sie aktiviert (Hand ruhig halten oder
+**Kalibrieren**), statt dass einfach nichts passiert.
 
 ### Präsentieren
 
@@ -110,11 +116,43 @@ Eine Bewegung zählt als Wischgeste, wenn sie **weit genug** ist (ca. 2.5 Handl�
 unabhängig vom Abstand zur Kamera), **schnell genug** (innerhalb von 0.5 s) und **eher
 waagrecht** (höchstens 45° geneigt). Die Handform spielt keine Rolle.
 
-Zeigt das schwebende Fenster **«Tasten gehen an: …»**, ist eine andere App im Vordergrund.
-Einmal in die Präsentation klicken.
+Links in der Leiste zeigt ein farbiges Symbol mit Text den **Zustand auf einen Blick** (nie nur
+über die Farbe):
 
-Die Leiste unter dem Kamerabild hat vier Tasten: **Pause**, **Ausblenden** (Auge),
-**Fenster öffnen** und **Beenden** (schaltet die Kamera aus und beendet Magic Hand).
+| Symbol | Text | Bedeutung |
+|--------|------|-----------|
+| gelb, Hand | «Hand ruhig halten» | Gesten noch nicht aktiv: Hand ca. 1 s ruhig halten |
+| türkiser Ring, Haken | «Bereit» | Gesten aktiv, gerade keine Hand im Bild |
+| grün, Hand | «Bereit» · «Hand erkannt» | Gesten aktiv, Hand wird erkannt |
+| grau, Pause | «Pausiert» | Kamera aus; die Folientasten funktionieren weiter |
+| gelb, Warndreieck, gelber Rahmen | **«Tasten gehen an: …»** | Eine andere App ist im Vordergrund: **in die Präsentation klicken** |
+
+#### Ohne Gesten präsentieren
+
+Die Folien lassen sich jederzeit auch ohne Gesten wechseln, z.B. wenn die Erkennung im Raum
+nicht zuverlässig ist:
+
+- **Tasten «Vorherige Folie» (←) und «Nächste Folie» (→)** in der Leiste,
+- dieselben zwei Einträge im **Menü des Magic-Hand-Symbols** (Menüleiste bzw. Infobereich).
+
+Sie senden dieselben Tasten wie eine Wischgeste (Einstellung **Gesendete Tasten**: Pfeiltasten
+oder Bild auf/ab), funktionieren auch **in der Pause** und **bevor eine Hand kalibriert ist**,
+und die Präsentation bleibt im Vordergrund: Hat Magic Hand durch den Klick den Fokus bekommen,
+gibt es ihn zuerst an die Präsentation zurück und sendet die Taste erst dann.
+
+Die Leiste hat diese Tasten:
+
+| Taste | Was sie macht |
+|-------|---------------|
+| **←** Vorherige Folie | Sendet die Taste für die vorherige Folie (auch ohne Gesten, in der Pause) |
+| **→** Nächste Folie | Sendet die Taste für die nächste Folie (auch ohne Gesten, in der Pause) |
+| **Pause** / **Fortsetzen** | Kamera aus bzw. wieder an |
+| **Ausblenden** (Auge) | Leiste unsichtbar und durchklickbar, Gesten laufen weiter |
+| **Fenster öffnen** | Zurück zum normalen Fenster |
+| **Beenden** | Schaltet die Kamera aus und beendet Magic Hand |
+
+Alle Tasten der Leiste sind per Tastatur erreichbar (Tab, dann Enter oder Leertaste) und haben
+eine Beschriftung für Screenreader.
 Ausgeblendet ist über der Präsentation nichts mehr zu sehen und Klicks gehen durch, die Gesten
 funktionieren aber weiter. Ein Klick auf das Magic-Hand-Symbol in der Menüleiste bzw. im
 Infobereich (oder dessen Menüpunkt «Leiste einblenden») zeigt die Leiste wieder. In den
@@ -175,6 +213,7 @@ Kamerabild markiert, die anderen sind abgedunkelt.
 |-------|----------|
 | `P` | Pause / Fortsetzen |
 | `K` | Neu kalibrieren (Hand ruhig halten) |
+| `Tab`, dann `Enter` / `Leertaste` | In der Leiste: **Vorherige Folie** / **Nächste Folie** (und die übrigen Tasten) auslösen |
 | `M` / `F` | Verpasste Geste bzw. Fehlauslösung im Protokoll vermerken |
 | `Esc` | Einstellungen, Hilfe oder Assistent schliessen |
 | `Ctrl/⌘ + Shift + D` | Entwicklerwerkzeuge ein-/ausblenden |
@@ -197,7 +236,8 @@ Kamerabild markiert, die anderen sind abgedunkelt.
 
 | Problem | Lösung |
 |---------|--------|
-| Folie wechselt nicht | In die Präsentation klicken (sie muss im Vordergrund sein). Unter macOS die Berechtigung Bedienungshilfen prüfen. |
+| Folie wechselt nicht | Zeigt die Leiste «Tasten gehen an: …», in die Präsentation klicken (sie muss im Vordergrund sein). Unter macOS die Berechtigung Bedienungshilfen prüfen. |
+| Gesten funktionieren im Raum nicht (Licht, Abstand) | Folien mit **←** / **→** in der Leiste oder im Menü des Magic-Hand-Symbols wechseln; geht auch in der Pause. |
 | Kamera startet nicht | Kamerazugriff in den Systemeinstellungen erlauben; andere Apps schliessen, die die Kamera nutzen (Teams, Zoom). |
 | macOS fragt immer wieder nach Berechtigungen | Siehe [macOS fragt immer wieder nach Kamera oder Bedienungshilfen](#macos-fragt-immer-wieder-nach-kamera-oder-bedienungshilfen). |
 | Wechselt zu oft | Empfindlichkeit «Ruhig» oder eine bevorzugte Hand wählen; die andere Hand kann dann frei gestikulieren. |
