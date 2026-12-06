@@ -140,7 +140,12 @@
       "missed": "Verpasst (protokolliert)",
       "false": "Fehlauslösung (protokolliert)"
     },
-    "takeover": "Übernehmen: {{p}} %"
+    "takeover": "Übernehmen: {{p}} %",
+    "slides": "Folien wechseln",
+    "prevSlide": "Vorherige Folie",
+    "nextSlide": "Nächste Folie",
+    "prevSlideHint": "Vorherige Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
+    "nextSlideHint": "Nächste Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause."
   },
   "overlay": {
     "controls": "Wechselt die Folien",
@@ -162,7 +167,9 @@
     "quit": "Beenden",
     "tooltipActive": "Magic Hand: aktiv",
     "tooltipPaused": "Magic Hand: pausiert",
-    "tooltipCalibrating": "Magic Hand: Hand ruhig halten"
+    "tooltipCalibrating": "Magic Hand: Hand ruhig halten",
+    "prev": "Vorherige Folie",
+    "next": "Nächste Folie"
   },
   "prefs": {
     "title": "Einstellungen",
@@ -538,5 +545,15 @@
     "falseTriggers": "Fehlauslösungen",
     "reaction": "Reaktion p50 / p95",
     "export": "Als CSV speichern"
+  },
+  "keys": {
+    "arrows": {
+      "prev": "←",
+      "next": "→"
+    },
+    "page": {
+      "prev": "Bild ↑",
+      "next": "Bild ↓"
+    }
   }
 }

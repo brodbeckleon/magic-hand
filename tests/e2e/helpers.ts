@@ -47,6 +47,6 @@ export async function playFrames(page: Page, frames: FrameObs[]): Promise<void> 
 export type BrowserRecord = { __pillGhost?: boolean; __quit?: boolean };
 
 /** Clicks the tray / menu-bar icon or one of its menu items, as the native shell would report it. */
-export async function trayAction(page: Page, action: "pause" | "recalibrate" | "toggle" | "show"): Promise<void> {
+export async function trayAction(page: Page, action: "pause" | "recalibrate" | "toggle" | "show" | "prev" | "next"): Promise<void> {
   await page.evaluate((a) => (window as unknown as { __trayAction(a: string): void }).__trayAction(a), action);
 }

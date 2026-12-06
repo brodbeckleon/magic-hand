@@ -25,6 +25,7 @@ export function Pill() {
   const setPillHidden = useUi((s) => s.setPillHidden);
   const hidden = useUi((s) => s.pillHidden);
   const camera = useSettings((s) => s.pill.camera);
+  const keyMapping = useSettings((s) => s.keyMapping);
   const last = useRef<HTMLSpanElement>(null);
   const pill = useRef<HTMLDivElement>(null);
   const handDot = useRef<HTMLSpanElement>(null);
@@ -60,7 +61,8 @@ export function Pill() {
     };
     const offEvents = engine.events.subscribe((e) => {
       if (!pill.current) return;
-      const arrow = e.kind === "next" || e.kind === "prev" ? `${e.swipe === "left" ? "←" : "→"} ` : "";
+      // The arrow shows which way the hand moved; a slide button has none.
+      const arrow = (e.kind === "next" || e.kind === "prev") && e.swipe ? `${e.swipe === "left" ? "←" : "→"} ` : "";
       show(arrow + eventText(t, "pill.event", e));
       eventUntil = performance.now() + EVENT_SHOW_MS;
       pill.current.dataset.flash = e.kind;
@@ -136,6 +138,17 @@ export function Pill() {
       </div>
       <RecBadge />
       {!platform.native && <span className="pill-preview" title={t("main.browserPreview")}>{t("main.preview")}</span>}
+      {/* Presenting without gestures: the same keys as a swipe, also paused or before arming. */}
+      <div className="pill-slides" role="group" aria-label={t("pill.slides")}>
+        {(["prev", "next"] as const).map((c) => (
+          <button key={c} className="icon-btn slide-btn" data-testid={`pill-${c}`}
+            aria-label={t(c === "prev" ? "pill.prevSlide" : "pill.nextSlide")}
+            title={t(c === "prev" ? "pill.prevSlideHint" : "pill.nextSlideHint", { key: t(`keys.${keyMapping}.${c}`) })}
+            onClick={() => void engine.slideKey(c, "bar")}>
+            <Icon name={c === "prev" ? "arrowLeft" : "arrowRight"} />
+          </button>
+        ))}
+      </div>
       {camera === "small" && <div className="pill-thumb-slot" data-tauri-drag-region />}
       <div className="pill-actions">
         <button
@@ -238,15 +251,17 @@ function updateRing(circle: SVGCircleElement | null, claim: number): void {
 export type PillCamera = "off" | "small" | "large";
 
 const BAR_H = 64;
-const LARGE_W = 380;
+const LARGE_W = 440;
 const GAP = 8;
 
 /**
  * Window size in logical pixels while presenting; the large camera keeps the camera's aspect ratio.
- * The widths leave the status text about as much room as before the Hide and Quit buttons.
+ * The slide buttons (2 × 34 px and a 10 px gap) made the bar 80 px wider, so the status text keeps
+ * about as much room as before them (and before the Hide and Quit buttons). The large camera grew
+ * by 60 px only: its bar was the roomiest.
  */
 export function pillSize(camera: PillCamera, aspect = 4 / 3): { width: number; height: number } {
-  if (camera === "off") return { width: 364, height: BAR_H };
-  if (camera === "small") return { width: 448, height: BAR_H };
+  if (camera === "off") return { width: 444, height: BAR_H };
+  if (camera === "small") return { width: 528, height: BAR_H };
   return { width: LARGE_W, height: Math.round((LARGE_W - 2 * GAP) / aspect) + 2 * GAP + BAR_H };
 }

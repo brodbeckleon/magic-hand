@@ -7,10 +7,15 @@ import type { Command } from "../core/types.ts";
 
 export type KeyMapping = "arrows" | "page";
 export type PermissionState = "granted" | "denied" | "not-needed";
-/** "toggle": hide or show the bar (tray click while presenting); "show": show it (it was asked to). */
-export type TrayAction = "pause" | "recalibrate" | "toggle" | "show";
+/**
+ * "toggle": hide or show the bar (tray click while presenting); "show": show it (it was asked to);
+ * "prev" / "next": change the slide without gestures.
+ */
+export type TrayAction = "pause" | "recalibrate" | "toggle" | "show" | "prev" | "next";
 
 export interface TrayLabels {
+  prev: string;
+  next: string;
   pause: string;
   show: string;
   /** "Hide bar" / "Show bar" while presenting, "" otherwise (the menu item is then disabled). */
@@ -85,8 +90,9 @@ const native: Platform = {
   onPauseShortcut: (fn) => subscribe<null>("shortcut-pause", () => fn()),
 };
 
-/** Keys sent in browser mode, for tests (window.__sentKeys). */
+/** Keys sent in browser mode, for tests (window.__sentKeys), and their key mapping (window.__sentKeyMappings). */
 const sentKeys: Command[] = [];
+const sentKeyMappings: KeyMapping[] = [];
 /** Tray listeners in browser mode; tests click the tray with window.__trayAction(action). */
 const trayListeners = new Set<(action: TrayAction) => void>();
 /** What the browser stand-ins record for tests (window.__pillGhost, window.__quit). */
@@ -94,8 +100,9 @@ type BrowserRecord = { __pillGhost?: boolean; __quit?: boolean };
 
 const browser: Platform = {
   native: false,
-  sendKey: async (command) => {
+  sendKey: async (command, mapping) => {
     sentKeys.push(command);
+    sentKeyMappings.push(mapping);
   },
   accessibilityStatus: async () => "not-needed",
   requestAccessibility: async () => "not-needed",
@@ -141,7 +148,8 @@ const browser: Platform = {
 export const platform: Platform = isTauri() ? native : browser;
 
 if (import.meta.env.MODE === "e2e") {
-  const w = window as unknown as { __sentKeys: Command[]; __trayAction: (a: TrayAction) => void };
+  const w = window as unknown as { __sentKeys: Command[]; __sentKeyMappings: KeyMapping[]; __trayAction: (a: TrayAction) => void };
   w.__sentKeys = sentKeys;
+  w.__sentKeyMappings = sentKeyMappings;
   w.__trayAction = (a) => trayListeners.forEach((fn) => fn(a));
 }

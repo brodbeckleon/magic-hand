@@ -140,7 +140,12 @@
       "missed": "Missed (logged)",
       "false": "False trigger (logged)"
     },
-    "takeover": "Taking over: {{p}} %"
+    "takeover": "Taking over: {{p}} %",
+    "slides": "Change slides",
+    "prevSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "prevSlideHint": "Previous slide (sends {{key}}). Works without gestures, also paused.",
+    "nextSlideHint": "Next slide (sends {{key}}). Works without gestures, also paused."
   },
   "overlay": {
     "controls": "Controls the slides",
@@ -162,7 +167,9 @@
     "quit": "Quit",
     "tooltipActive": "Magic Hand: active",
     "tooltipPaused": "Magic Hand: paused",
-    "tooltipCalibrating": "Magic Hand: hold your hand still"
+    "tooltipCalibrating": "Magic Hand: hold your hand still",
+    "prev": "Previous slide",
+    "next": "Next slide"
   },
   "prefs": {
     "title": "Preferences",
@@ -538,5 +545,15 @@
     "falseTriggers": "False triggers",
     "reaction": "Reaction p50 / p95",
     "export": "Save as CSV"
+  },
+  "keys": {
+    "arrows": {
+      "prev": "←",
+      "next": "→"
+    },
+    "page": {
+      "prev": "Page Up",
+      "next": "Page Down"
+    }
   }
 }
