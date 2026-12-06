@@ -35,6 +35,8 @@ export interface UiEvent {
   slot?: number | null;
   /** Hand concerned (ignored movements): where the overlay explains it. */
   side?: Side;
+  /** A slide change made with a button (bar, tray menu), not a swipe. */
+  manual?: boolean;
 }
 
 interface EngineStore {

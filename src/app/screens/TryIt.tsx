@@ -27,7 +27,7 @@ export function TryIt() {
     if (!active) return;
     const release = engine.suppressKeys();
     const off = engine.events.subscribe((e) => {
-      if (isShown(e.kind)) {
+      if (isShown(e.kind) && !e.manual) {
         setResult({ id: e.id, kind: e.kind, swipe: e.swipe });
         if (e.kind === "next" || e.kind === "prev") setCount((c) => c + 1);
       }
