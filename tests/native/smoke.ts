@@ -115,6 +115,16 @@ try {
   await invoke("send_key", { command: "prev", mapping: "page" });
   await sleep(500);
   check("page mapping sends PageUp", (await exec<string[]>("return window.__keys")).includes("PageUp"));
+  // Presenting without gestures, without a camera (CI has none): the tray's "Next slide" /
+  // "Previous slide" entries, emitted the way tray.rs does (tray-action), go through the frontend
+  // (Engine.slideKey -> send_key, keyMapping "arrows") and arrive as real keystrokes.
+  for (const [action, key] of [["next", "ArrowRight"], ["prev", "ArrowLeft"]] as const) {
+    await exec("window.__keys = []; document.body.focus()");
+    const emitted = await invoke("plugin:event|emit", { event: "tray-action", payload: action });
+    await sleep(800);
+    const got = await exec<string[]>("return window.__keys");
+    check(`tray "${action}" sends a real key through the frontend (${key})`, "ok" in emitted && got.includes(key), `${JSON.stringify(emitted)} keys=${JSON.stringify(got)}`);
+  }
 
   // Pill: the same window shrinks to a small always-on-top bar and comes back.
   const before = await wd<Rect>("GET", S("/window/rect"));
