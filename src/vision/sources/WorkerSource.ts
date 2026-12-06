@@ -66,7 +66,7 @@ export interface WorkerSourceOptions {
   minInterval?: () => number;
   /**
    * Where the picture is shown in step with the overlays (null = the live video is shown). Asked
-   * on every camera frame, so it can be switched on and off while running.
+   * for every analysed frame, so it can be switched on and off while running.
    */
   display?: () => FramePresenter | null;
 }
@@ -137,13 +137,10 @@ export class WorkerSource implements LandmarkSource {
     if (!this.running || !onFrame) return;
     const v = this.video;
     if (v.readyState < 2 || !v.videoWidth) return;
-    // Watchdog ticks come while the window is not painted: nothing would be seen.
-    const display = pumped ? null : this.display();
     // Lower analysis rate (nobody in view, no hand): checked first, so these frames do not count
     // as dropped. Watchdog ticks are not camera frames and are not counted at all.
     if (!due(performance.now() / 1000, this.lastSent, this.minInterval(), this.period)) {
       if (!pumped) this.stats.skipped++;
-      display?.show(v, v.videoWidth, v.videoHeight);
       return;
     }
     if (this.inFlight >= (this.worker.inWorker ? WORKER_IN_FLIGHT : 1) || performance.now() < this.nextAllowed) {
@@ -169,8 +166,9 @@ export class WorkerSource implements LandmarkSource {
     }
     const ts = Math.max(Math.round(tCap), this.lastTs + 1);
     this.lastTs = ts;
-    // The whole picture is copied for showing it with its result (in the same task as the crop
-    // below, so both are the same camera frame).
+    // The whole picture is copied to be shown with its result (in the same task as the crop below,
+    // so both are the same camera frame). Not for watchdog frames: the window is not painted then.
+    const display = pumped ? null : this.display();
     const held = display ? display.hold(v, W, H) : null;
     createImageBitmap(v, px.sx, px.sy, px.sw, px.sh)
       .then((bitmap) => this.worker.detect({ bitmap, ts, crop, pose: need.pose, face: need.face && need.pose, wristCrops: need.wristCrops }))

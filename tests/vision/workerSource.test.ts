@@ -166,7 +166,6 @@ describe("WorkerSource picture in step with the overlays", () => {
         if (id !== null && !released.has(id)) log.push(`release ${id}`);
         if (id !== null) released.add(id);
       }),
-      show: vi.fn(() => log.push("show")),
     };
     let enabled = true;
     const src = new WorkerSource(video as unknown as HTMLVideoElement, backend, needs, {
@@ -189,32 +188,19 @@ describe("WorkerSource picture in step with the overlays", () => {
     expect(log).toEqual(["hold 1", "release 1", "overlays", "hold 2", "release 2", "overlays", "hold 3", "release 3", "overlays"]);
   });
 
-  it("shows frames skipped by the lower analysis rate, and never frames dropped while busy", async () => {
-    const { log, display } = setUp({ minInterval: 1 / 15 });
-    let finish: () => void = () => undefined;
-    backend.detect.mockImplementation(() => new Promise((r) => (finish = () => r({ hands: [], poses: null, faces: null, handMs: 1, poseMs: 0, faceMs: 0, cropMs: 0 }))));
-    now += 33;
-    video.frame(); // analysed
-    await flush();
-    now += 33;
-    video.frame(); // skipped (15 fps): shown
-    await flush();
-    expect(log).toEqual(["hold 1", "show"]);
-    finish();
-    await flush();
-    expect(display.release).toHaveBeenLastCalledWith(1);
-
-    // Busy: every frame due, two in flight, the third is dropped and not shown.
-    source.stop();
-    const busy = setUp();
-    backend.detect.mockImplementation(() => new Promise(() => undefined));
-    for (let i = 0; i < 3; i++) {
+  it("copies only analysed frames: not those skipped by the lower rate, nor those dropped while busy", async () => {
+    const { log } = setUp({ minInterval: 1 / 15 });
+    backend.detect.mockImplementation(() => new Promise(() => undefined)); // results never come
+    for (let i = 0; i < 6; i++) {
       now += 33;
       video.frame();
       await flush();
     }
-    expect(source.stats.dropped).toBe(1);
-    expect(busy.log).toEqual(["hold 1", "hold 2"]);
+    // 15 fps: every other frame is skipped; with two in flight, the frames due after them are dropped.
+    expect(source.stats.skipped).toBeGreaterThan(0);
+    expect(source.stats.dropped).toBeGreaterThan(0);
+    expect(source.stats.analysed).toBe(2);
+    expect(log).toEqual(["hold 1", "hold 2"]);
   });
 
   it("releases a frame whose analysis failed, so later frames are not held back", async () => {

@@ -269,18 +269,21 @@ export class Engine {
   /** The canvas over the video where analysed frames are shown with their overlays (null: gone). */
   setDisplay(canvas: HTMLCanvasElement | null): void {
     this.presenter?.clear();
-    this.presenter = canvas ? new FramePresenter(canvas) : null;
+    // While the canvas shows a picture, the live video under it is shrunk (CSS): composing two
+    // full-size camera pictures on every frame cost as much as the copies themselves.
+    this.presenter = canvas ? new FramePresenter(canvas, { onShowing: (on) => (canvas.dataset.showing = String(on)) }) : null;
   }
 
   /**
-   * Picture in step with the overlays while they can be seen and the setting is on. Otherwise the
-   * canvas is cleared and the live video shows (no copies made: the small bar thumbnail, the
-   * hidden bar).
+   * Picture in step with the overlays while a hand is tracked (every frame analysed, the skeleton
+   * drawn), the overlays can be seen and the setting is on. Otherwise the canvas is cleared and the
+   * live video shows, with no copies made: nobody or no hand in view (fewer frames analysed, a
+   * picture at that rate would stutter), the small bar thumbnail, the hidden bar.
    */
   private display(): FramePresenter | null {
     const p = this.presenter;
     if (!p) return null;
-    if (useSettings.getState().dev.syncedVideo && overlayVisibleNow()) return p;
+    if (useSettings.getState().dev.syncedVideo && this.governor?.mode === "active" && overlayVisibleNow()) return p;
     p.clear();
     return null;
   }

@@ -38,6 +38,10 @@ button { font: inherit; color: inherit; }
   overflow: hidden;
 }
 .camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; transform: scaleX(-1); }
+/* The analysed frames cover the live video: shrink it rather than compose two full pictures per
+   frame. Not hidden: a video that is not drawn at all gets no more frame callbacks (the camera
+   loop), the same reason the bar keeps a 2 px camera when it shows none. */
+.frame:has(> canvas.synced[data-showing="true"]) > video.camera { width: 2px; height: 2px; opacity: 0.01; }
 .overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 
 /* Pill: the window itself becomes transparent and only the bar is drawn. */
