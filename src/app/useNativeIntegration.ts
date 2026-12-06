@@ -72,6 +72,8 @@ export function useNativeIntegration(engine: Engine): void {
 
   useEffect(() => {
     void platform.updateTray({
+      prev: t("tray.prev"),
+      next: t("tray.next"),
       pause: t(paused ? "tray.resume" : "tray.pause"),
       show: t("tray.show"),
       toggle: view === "pill" ? t(pillHidden ? "tray.showBar" : "tray.hideBar") : "",
@@ -95,7 +97,8 @@ export function useNativeIntegration(engine: Engine): void {
   useEffect(() => {
     const offTray = platform.onTrayAction((a) => {
       const ui = useUi.getState();
-      if (a === "pause") engine.togglePause();
+      if (a === "prev" || a === "next") void engine.slideKey(a, "tray");
+      else if (a === "pause") engine.togglePause();
       else if (a === "recalibrate") engine.recalibrate();
       else if (a === "toggle") ui.setPillHidden(!ui.pillHidden);
       else ui.setPillHidden(false); // "show": the window was asked to come back (tray, second launch)
