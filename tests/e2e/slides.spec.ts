@@ -80,7 +80,7 @@ test.describe("bar layout with the slide buttons", () => {
       await waitLive(page);
       await updateSettings(page, { pill: { camera } });
       // The window size the native shell gives the bar (pillSize, 4:3 camera).
-      const size = { off: { width: 444, height: 64 }, small: { width: 528, height: 64 }, large: { width: 440, height: 398 } }[camera];
+      const size = { off: { width: 454, height: 64 }, small: { width: 538, height: 64 }, large: { width: 450, height: 406 } }[camera];
       await page.getByTestId("present").click();
       await page.setViewportSize(size);
       await expect(page.getByTestId("pill")).toBeVisible();

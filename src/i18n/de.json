@@ -114,13 +114,15 @@
     "paused": "Pausiert",
     "noHand": "Keine Hand",
     "focusOther": "Tasten gehen an: {{app}}",
-    "focusOtherHint": "Klicke in deine Präsentation, damit die Folien wechseln.",
+    "focusOtherHint": "Klicke in deine Präsentation.",
     "status": {
       "noHand": "Keine Hand im Bild",
       "handSeen": "Hand erkannt",
       "controls": "Person {{n}} wechselt die Folien",
       "nobody": "Niemand hat das Wort – wischen zum Übernehmen",
-      "takingOver": "Übernehmen …"
+      "takingOver": "Übernehmen …",
+      "notActive": "Gesten sind noch nicht aktiv",
+      "holdStill": "Hand erkannt: kurz ruhig halten"
     },
     "event": {
       "calibrated": "Gesten aktiv",
@@ -145,7 +147,8 @@
     "prevSlide": "Vorherige Folie",
     "nextSlide": "Nächste Folie",
     "prevSlideHint": "Vorherige Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
-    "nextSlideHint": "Nächste Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause."
+    "nextSlideHint": "Nächste Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
+    "pausedHint": "Gesten aus. Die Pfeiltasten gehen weiter."
   },
   "overlay": {
     "controls": "Wechselt die Folien",

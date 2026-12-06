@@ -114,13 +114,15 @@
     "paused": "Paused",
     "noHand": "No hand",
     "focusOther": "Keys go to: {{app}}",
-    "focusOtherHint": "Click into your presentation so the slides change.",
+    "focusOtherHint": "Click into your presentation.",
     "status": {
       "noHand": "No hand in view",
       "handSeen": "Hand seen",
       "controls": "Person {{n}} controls the slides",
       "nobody": "Nobody controls the slides — swipe to take over",
-      "takingOver": "Taking over …"
+      "takingOver": "Taking over …",
+      "notActive": "Gestures are not active yet",
+      "holdStill": "Hand seen: keep it still for a moment"
     },
     "event": {
       "calibrated": "Gestures active",
@@ -145,7 +147,8 @@
     "prevSlide": "Previous slide",
     "nextSlide": "Next slide",
     "prevSlideHint": "Previous slide (sends {{key}}). Works without gestures, also paused.",
-    "nextSlideHint": "Next slide (sends {{key}}). Works without gestures, also paused."
+    "nextSlideHint": "Next slide (sends {{key}}). Works without gestures, also paused.",
+    "pausedHint": "Gestures off. The arrow buttons still work."
   },
   "overlay": {
     "controls": "Controls the slides",

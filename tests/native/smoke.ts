@@ -119,15 +119,15 @@ try {
   // Pill: the same window shrinks to a small always-on-top bar and comes back.
   const before = await wd<Rect>("GET", S("/window/rect"));
   // Sizes from pillSize(): the bar without camera (with the slide buttons), and the large camera (4:3).
-  check("set_pill_mode(true)", "ok" in (await invoke("set_pill_mode", { pill: true, width: 444, height: 64 })));
+  check("set_pill_mode(true)", "ok" in (await invoke("set_pill_mode", { pill: true, width: 454, height: 64 })));
   await sleep(800);
   const pill = await wd<Rect>("GET", S("/window/rect"));
-  check("window is pill-sized", Math.abs(pill.width - 444) < 40 && Math.abs(pill.height - 64) < 40, JSON.stringify(pill));
+  check("window is pill-sized", Math.abs(pill.width - 454) < 40 && Math.abs(pill.height - 64) < 40, JSON.stringify(pill));
   // Large floating camera (pillSize("large") for a 4:3 camera).
-  await invoke("set_pill_mode", { pill: true, width: 440, height: 398 });
+  await invoke("set_pill_mode", { pill: true, width: 450, height: 406 });
   await sleep(800);
   const large = await wd<Rect>("GET", S("/window/rect"));
-  check("window resizes to the large floating camera", Math.abs(large.width - 440) < 40 && Math.abs(large.height - 398) < 40, JSON.stringify(large));
+  check("window resizes to the large floating camera", Math.abs(large.width - 450) < 40 && Math.abs(large.height - 406) < 40, JSON.stringify(large));
   // Hidden bar: same window, same place, click-through, and the page keeps running (a hidden
   // window would stop the camera loop).
   const shown = await wd<Rect>("GET", S("/window/rect"));
