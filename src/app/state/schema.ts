@@ -95,8 +95,13 @@ export const settingsSchema = z.object({
       showEvents: z.boolean().catch(true),
       /** Smooth palm positions (One Euro filter) before swipe detection; for comparing with recordings. */
       smoothing: z.boolean().catch(false),
+      /**
+       * Show the analysed frames instead of the live video, so the skeleton never trails the hand
+       * (the picture is a few hundredths of a second later instead).
+       */
+      syncedVideo: z.boolean().catch(true),
     })
-    .catch({ unlocked: false, dryRun: false, showEvents: true, smoothing: false }),
+    .catch({ unlocked: false, dryRun: false, showEvents: true, smoothing: false, syncedVideo: true }),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

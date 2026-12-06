@@ -1,5 +1,5 @@
 import { MotionConfig } from "motion/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Engine } from "./engine/Engine.ts";
 import { EngineContext } from "./engine/context.ts";
 import { FrameContext } from "./engine/frameContext.ts";
@@ -34,6 +34,8 @@ export function App() {
 
 function Root({ engine }: { engine: Engine }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  // Stable, so the presenter is not rebuilt (and the picture cleared) on every render.
+  const setDisplay = useCallback((canvas: HTMLCanvasElement | null) => engine.setDisplay(canvas), [engine]);
   const view = useUi((s) => s.view);
   const wizard = useUi((s) => s.wizard);
   const sheet = useUi((s) => s.sheet);
@@ -67,6 +69,8 @@ function Root({ engine }: { engine: Engine }) {
               if (v.videoWidth && v.videoHeight) setSize({ width: v.videoWidth, height: v.videoHeight });
             }}
           />
+          {/* The analysed frames, drawn together with their overlays (covers the live video). */}
+          <canvas ref={setDisplay} className="camera synced" aria-hidden data-testid="synced-camera" />
           <ZoneMask />
           <PersonLayer />
           <HandLayer />

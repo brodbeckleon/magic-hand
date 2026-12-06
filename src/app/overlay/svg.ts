@@ -16,3 +16,9 @@ export function useOverlayVisible(): boolean {
   const camera = useSettings((s) => s.pill.camera);
   return view === "main" || (camera === "large" && !hidden);
 }
+
+/** useOverlayVisible, read once outside React (the engine asks on every camera frame). */
+export function overlayVisibleNow(): boolean {
+  const { view, pillHidden } = useUi.getState();
+  return view === "main" || (useSettings.getState().pill.camera === "large" && !pillHidden);
+}

@@ -11,6 +11,7 @@ import type { Rect } from "../../core/zone/Zone.ts";
 import { ReplaySource } from "../../vision/sources/ReplaySource.ts";
 import type { FrameMeta, LandmarkSource } from "../../vision/sources/types.ts";
 import { WorkerSource, type WorkerStats } from "../../vision/sources/WorkerSource.ts";
+import { FramePresenter } from "../../vision/sources/FramePresenter.ts";
 import { VisionWorker } from "../../vision/worker/VisionWorker.ts";
 import { parseResolution } from "../state/schema.ts";
 import { encodeFrame, parseRecording, SCHEMA, type RecHeader } from "../../core/recording/format.ts";
@@ -20,6 +21,7 @@ import { useDev } from "../state/dev.ts";
 import { useEngine, type UiEvent, type UiEventKind } from "../state/engine.ts";
 import { useSettings, type Settings } from "../state/settings.ts";
 import { playCue } from "../sound.ts";
+import { overlayVisibleNow } from "../overlay/svg.ts";
 import { FrameBus } from "./FrameBus.ts";
 
 const clock = () => new Date().toLocaleTimeString("de-CH", { hour12: false });
@@ -131,7 +133,7 @@ export class Engine {
         else v.backend.terminate();
         return this.loadVision(pref)(video);
       }
-      const src = new WorkerSource(video, v.backend, () => this.needs(), { minInterval: () => this.minInterval() });
+      const src = new WorkerSource(video, v.backend, () => this.needs(), { minInterval: () => this.minInterval(), display: () => this.display() });
       this.workerStats = src.stats;
       return src;
     };
@@ -262,6 +264,27 @@ export class Engine {
     };
   }
 
+  private presenter: FramePresenter | null = null;
+
+  /** The canvas over the video where analysed frames are shown with their overlays (null: gone). */
+  setDisplay(canvas: HTMLCanvasElement | null): void {
+    this.presenter?.clear();
+    this.presenter = canvas ? new FramePresenter(canvas) : null;
+  }
+
+  /**
+   * Picture in step with the overlays while they can be seen and the setting is on. Otherwise the
+   * canvas is cleared and the live video shows (no copies made: the small bar thumbnail, the
+   * hidden bar).
+   */
+  private display(): FramePresenter | null {
+    const p = this.presenter;
+    if (!p) return null;
+    if (useSettings.getState().dev.syncedVideo && overlayVisibleNow()) return p;
+    p.clear();
+    return null;
+  }
+
   /** Feeds frames from any source (live camera, recording replay, tests). */
   useSource(source: LandmarkSource, followSettings = true): void {
     if (followSettings) this.followSettings();
@@ -277,6 +300,7 @@ export class Engine {
   /** Swaps the frame source (e.g. replaying a recording), keeping the camera open. */
   replaceSource(source: LandmarkSource, followSettings = true): void {
     this.source?.stop();
+    this.presenter?.clear(); // a recording has no picture: the live video shows
     this.source = source;
     this.useSource(source, followSettings);
   }
@@ -430,6 +454,7 @@ export class Engine {
 
   private stopCamera(): void {
     this.source?.stop();
+    this.presenter?.clear();
     this.source = null;
     closeCamera(this.stream);
     this.stream = null;

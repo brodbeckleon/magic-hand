@@ -284,6 +284,8 @@
     "dryRun": "Dry run",
     "dryRunHint": "Recognise gestures but do not send keys.",
     "events": "Show event list",
+    "syncedVideo": "Picture in step with the skeleton",
+    "syncedVideoHint": "Shows the analysed frames instead of the live camera, so the skeleton never trails the hand. Off: the live camera, with the skeleton a little behind.",
     "exportExtended": "Export extended",
     "lock": "Hide developer tools",
     "metrics": "Metrics",

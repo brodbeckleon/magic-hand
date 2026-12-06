@@ -326,6 +326,9 @@ function DeveloperSection() {
         <Row label={t("dev.dryRun")} hint={t("dev.dryRunHint")} htmlFor="dev-dry">
           <Switch id="dev-dry" label={t("dev.dryRun")} checked={dev.dryRun} onChange={(dryRun) => update({ dev: { dryRun } })} />
         </Row>
+        <Row label={t("dev.syncedVideo")} hint={t("dev.syncedVideoHint")} htmlFor="dev-synced">
+          <Switch id="dev-synced" label={t("dev.syncedVideo")} checked={dev.syncedVideo} onChange={(syncedVideo) => update({ dev: { syncedVideo } })} />
+        </Row>
         <Row label={t("dev.events")} htmlFor="dev-events">
           <Switch id="dev-events" label={t("dev.events")} checked={dev.showEvents} onChange={(showEvents) => update({ dev: { showEvents } })} />
         </Row>
