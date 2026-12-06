@@ -3,6 +3,7 @@ import { cropRect, FULL_FRAME, pixelCrop, type Rect } from "../../core/zone/Zone
 import type { VisionBackend } from "../backend.ts";
 import { due, nextPeriod } from "../../core/pipeline/governor.ts";
 import { workerTicker, type Ticker } from "./clock.ts";
+import type { FramePresenter } from "./FramePresenter.ts";
 import type { FrameMeta, LandmarkSource } from "./types.ts";
 
 export interface WorkerSourceNeeds {
@@ -63,6 +64,11 @@ export interface WorkerSourceOptions {
   ticker?: () => Ticker;
   /** Least time between analysed frames, s (0 = every camera frame); the adaptive analysis rate. */
   minInterval?: () => number;
+  /**
+   * Where the picture is shown in step with the overlays (null = the live video is shown). Asked
+   * for every analysed frame, so it can be switched on and off while running.
+   */
+  display?: () => FramePresenter | null;
 }
 
 /**
@@ -88,6 +94,7 @@ export class WorkerSource implements LandmarkSource {
   private readonly needs: () => WorkerSourceNeeds;
   private readonly makeTicker: () => Ticker;
   private readonly minInterval: () => number;
+  private readonly display: () => FramePresenter | null;
   /** Capture time of the last frame sent for analysis, s. */
   private lastSent = -Infinity;
   /** The camera's frame period (smoothed time between video-frame callbacks), s. */
@@ -100,6 +107,7 @@ export class WorkerSource implements LandmarkSource {
     this.needs = needs;
     this.makeTicker = opts.ticker ?? workerTicker;
     this.minInterval = opts.minInterval ?? (() => 0);
+    this.display = opts.display ?? (() => null);
   }
 
   start(onFrame: (frame: FrameObs, meta: FrameMeta) => void): void {
@@ -158,6 +166,10 @@ export class WorkerSource implements LandmarkSource {
     }
     const ts = Math.max(Math.round(tCap), this.lastTs + 1);
     this.lastTs = ts;
+    // The whole picture is copied to be shown with its result (in the same task as the crop below,
+    // so both are the same camera frame). Not for watchdog frames: the window is not painted then.
+    const display = pumped ? null : this.display();
+    const held = display ? display.hold(v, W, H) : null;
     createImageBitmap(v, px.sx, px.sy, px.sw, px.sh)
       .then((bitmap) => this.worker.detect({ bitmap, ts, crop, pose: need.pose, face: need.face && need.pose, wristCrops: need.wristCrops }))
       .then((r) => {
@@ -171,6 +183,8 @@ export class WorkerSource implements LandmarkSource {
         this.stats.lastModelMs = r.handMs + r.poseMs + r.faceMs + r.cropMs;
         this.stats.modelMsTotal += this.stats.lastModelMs;
         this.stats.results++;
+        // Picture and overlays change in the same task, so they are painted together.
+        display?.release(held);
         onFrame(
           { t: tCap / 1000, width: W, height: H, hands: r.hands, poses: r.poses, faces: r.faces },
           { captureTime: tCap / 1000, inferenceMs: r.handMs + r.poseMs + r.faceMs + r.cropMs },
@@ -179,6 +193,8 @@ export class WorkerSource implements LandmarkSource {
       .catch((err) => console.error("frame failed", err))
       .finally(() => {
         this.inFlight--;
+        // A failed frame must not hold back the frames behind it (no-op if already shown).
+        if (this.running) display?.release(held);
         // On the main thread (Safari < 17 fallback) inference competes with the interface:
         // pause for half the time the frame took, so the UI stays responsive.
         if (!this.worker.inWorker) this.nextAllowed = performance.now() + 0.5 * (performance.now() - tCap);

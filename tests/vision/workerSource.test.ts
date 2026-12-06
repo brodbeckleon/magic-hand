@@ -1,5 +1,6 @@
 import type { VisionBackend } from "../../src/vision/backend.ts";
 import type { Ticker } from "../../src/vision/sources/clock.ts";
+import type { FramePresenter } from "../../src/vision/sources/FramePresenter.ts";
 import { PUMP_AFTER_MS, PUMP_INTERVAL_MS, WorkerSource, type WorkerSourceNeeds } from "../../src/vision/sources/WorkerSource.ts";
 
 /** A <video> whose frame callbacks the test fires by hand. */
@@ -145,5 +146,87 @@ describe("WorkerSource watchdog pump", () => {
     now += 2000;
     ticker.tick();
     expect(backend.detect).not.toHaveBeenCalled();
+  });
+});
+
+describe("WorkerSource picture in step with the overlays", () => {
+  /** Records what the source asks the presenter to do, and when the overlays got each frame. */
+  function setUp(opts: { minInterval?: number } = {}) {
+    source.stop();
+    const log: string[] = [];
+    let held = 0;
+    const released = new Set<number>();
+    const display = {
+      hold: vi.fn(() => {
+        log.push(`hold ${++held}`);
+        return held;
+      }),
+      // Like the real presenter, a second release of the same frame does nothing.
+      release: vi.fn((id: number | null) => {
+        if (id !== null && !released.has(id)) log.push(`release ${id}`);
+        if (id !== null) released.add(id);
+      }),
+    };
+    let enabled = true;
+    const src = new WorkerSource(video as unknown as HTMLVideoElement, backend, needs, {
+      ticker: () => ticker,
+      minInterval: () => opts.minInterval ?? 0,
+      display: () => (enabled ? (display as unknown as FramePresenter) : null),
+    });
+    src.start(() => log.push("overlays"));
+    source = src;
+    return { log, display, disable: () => (enabled = false) };
+  }
+
+  it("holds each analysed frame and releases it just before its result reaches the overlays", async () => {
+    const { log } = setUp();
+    for (let i = 0; i < 3; i++) {
+      now += 33;
+      video.frame();
+      await flush();
+    }
+    expect(log).toEqual(["hold 1", "release 1", "overlays", "hold 2", "release 2", "overlays", "hold 3", "release 3", "overlays"]);
+  });
+
+  it("copies only analysed frames: not those skipped by the lower rate, nor those dropped while busy", async () => {
+    const { log } = setUp({ minInterval: 1 / 15 });
+    backend.detect.mockImplementation(() => new Promise(() => undefined)); // results never come
+    for (let i = 0; i < 6; i++) {
+      now += 33;
+      video.frame();
+      await flush();
+    }
+    // 15 fps: every other frame is skipped; with two in flight, the frames due after them are dropped.
+    expect(source.stats.skipped).toBeGreaterThan(0);
+    expect(source.stats.dropped).toBeGreaterThan(0);
+    expect(source.stats.analysed).toBe(2);
+    expect(log).toEqual(["hold 1", "hold 2"]);
+  });
+
+  it("releases a frame whose analysis failed, so later frames are not held back", async () => {
+    const { display } = setUp();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    backend.detect.mockRejectedValueOnce(new Error("boom"));
+    now += 33;
+    video.frame();
+    await flush();
+    expect(display.release).toHaveBeenCalledWith(1);
+  });
+
+  it("asks for the presenter on every frame (switched off: nothing is copied), never for watchdog frames", async () => {
+    const { display, disable } = setUp();
+    now += 33;
+    video.frame();
+    await flush();
+    disable();
+    now += 33;
+    video.frame();
+    await flush();
+    expect(display.hold).toHaveBeenCalledTimes(1);
+    now += 2000;
+    ticker.tick();
+    await flush();
+    expect(source.stats.pumped).toBe(1);
+    expect(display.hold).toHaveBeenCalledTimes(1);
   });
 });

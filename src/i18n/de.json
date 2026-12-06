@@ -284,6 +284,8 @@
     "dryRun": "Probelauf",
     "dryRunHint": "Gesten erkennen, aber keine Tasten senden.",
     "events": "Ereignisliste anzeigen",
+    "syncedVideo": "Bild im Takt des Skeletts",
+    "syncedVideoHint": "Zeigt die ausgewerteten Bilder statt der Live-Kamera, damit das Skelett nie hinter der Hand herläuft. Aus: Live-Kamera, das Skelett etwas verzögert.",
     "exportExtended": "Erweitert exportieren",
     "lock": "Entwicklerwerkzeuge ausblenden",
     "metrics": "Messwerte",
