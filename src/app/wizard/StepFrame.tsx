@@ -1,6 +1,19 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../design/Icon.tsx";
+import type { WizardKind } from "../state/ui.ts";
+
+/** Moving between steps, and where the step sits in its flow (for "why" and "next"). */
+export interface StepNav {
+  next: () => void;
+  back?: () => void;
+  finish: () => void;
+  /** This step's id ("arm", "zone", …). */
+  step: string;
+  /** The step that follows, or null for the last one. */
+  upcoming: string | null;
+  kind: WizardKind;
+}
 
 export interface Action {
   label: string;
@@ -9,18 +22,28 @@ export interface Action {
   testId?: string;
 }
 
-/** Layout of one wizard step: title, body, and the actions at the bottom. */
-export function StepFrame({ title, children, primary, secondary, onBack }: {
+/**
+ * Layout of one wizard step: title, why the step is needed and what comes next (M3 evaluation:
+ * calibration was not clear enough), body, and the actions at the bottom.
+ */
+export function StepFrame({ title, children, primary, secondary, onBack, nav }: {
   title: string;
   children: ReactNode;
   primary?: Action;
   secondary?: Action;
   onBack?: () => void;
+  nav?: StepNav;
 }) {
   const { t } = useTranslation();
   return (
     <div className="step">
       <h2 className="step-title">{title}</h2>
+      {nav && (
+        <div className="step-about" data-testid="step-about">
+          <p><strong>{t("wizard.whyLabel")}</strong> {t(`wizard.${nav.step}.purpose`)}</p>
+          <p><strong>{t("wizard.thenLabel")}</strong> {nav.upcoming ? t(`wizard.then.${nav.upcoming}`) : t(`wizard.then.end.${nav.kind}`)}</p>
+        </div>
+      )}
       <div className="step-body">{children}</div>
       <footer className="step-actions">
         {onBack && (
