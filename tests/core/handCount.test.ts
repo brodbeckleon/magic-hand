@@ -1,33 +1,9 @@
 import { nextTwoHandsAt, oneHandEnough, raisedWrists, TWO_HANDS_HOLD_S, wantsSecondHand } from "../../src/core/pipeline/handCount.ts";
 import type { PoseObs } from "../../src/core/types.ts";
+import { armsPose, type Arm } from "../support/poses.ts";
 
 const ASPECT = 4 / 3;
-/** Shoulder width (normalised x); shoulders at y 0.3 around x 0.5. */
-const SW = 0.2;
-type Arm = "down" | "up" | "level" | "unseen" | "noElbow";
-
-/**
- * A person facing the camera. Each arm: hanging straight down, forearm up (hand at shoulder
- * height), forearm level (pointing sideways), wrist not seen, or elbow not seen. Unmirrored, so the
- * person's left arm (13/15) is on the right of the picture.
- */
-function pose(left: Arm, right: Arm): PoseObs {
-  const lms = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.2, z: 0, visibility: 0.9 }));
-  lms[11] = { x: 0.5 + SW / 2, y: 0.3, z: 0, visibility: 0.9 };
-  lms[12] = { x: 0.5 - SW / 2, y: 0.3, z: 0, visibility: 0.9 };
-  for (const [side, arm, e, w] of [[1, left, 13, 15], [-1, right, 14, 16]] as const) {
-    const ex = 0.5 + side * SW * 0.6;
-    const ey = 0.45;
-    lms[e] = { x: ex, y: ey, z: 0, visibility: arm === "noElbow" ? 0.1 : 0.9 };
-    const f = 0.15; // forearm length (picture heights)
-    const wrist =
-      arm === "up" ? { x: ex, y: ey - f } :
-      arm === "level" ? { x: ex + side * (f / ASPECT), y: ey } :
-      arm === "noElbow" ? { x: ex, y: ey - f } : { x: ex, y: ey + f };
-    lms[w] = { ...wrist, z: 0, visibility: arm === "unseen" ? 0.1 : 0.9 };
-  }
-  return { landmarks: lms };
-}
+const pose = (left: Arm, right: Arm) => armsPose(left, right, { aspect: ASPECT });
 
 const wristOf = (p: PoseObs, i: 15 | 16) => ({ x: p.landmarks[i]!.x, y: p.landmarks[i]!.y });
 
