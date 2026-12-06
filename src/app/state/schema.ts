@@ -100,8 +100,13 @@ export const settingsSchema = z.object({
        * (the picture is a few hundredths of a second later instead).
        */
       syncedVideo: z.boolean().catch(true),
+      /**
+       * With one person in view, the hand model looks for one hand until the pose shows a second
+       * one raised (half the hand model's time; a second hand is found up to ~0.4 s later).
+       */
+      oneHand: z.boolean().catch(true),
     })
-    .catch({ unlocked: false, dryRun: false, showEvents: true, smoothing: false, syncedVideo: true }),
+    .catch({ unlocked: false, dryRun: false, showEvents: true, smoothing: false, syncedVideo: true, oneHand: true }),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

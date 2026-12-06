@@ -14,9 +14,16 @@ const run = (n: number, o: Partial<Parameters<typeof schedule>[0]> = {}, fps = 3
 };
 
 describe("scheduler", () => {
-  it("runs pose every 6th frame for one person, every 2nd for several", () => {
-    expect(run(12).filter((s) => s.pose)).toHaveLength(2);
-    expect(run(12, { persons: 2 }).filter((s) => s.pose)).toHaveLength(6);
+  it("runs pose every 12th frame for one person with a hand up, every 6th while watching or with nobody, every 2nd for several", () => {
+    expect(run(24).filter((s) => s.pose)).toHaveLength(2);
+    expect(run(24, { watching: true }).filter((s) => s.pose)).toHaveLength(4);
+    expect(run(24, { persons: 0 }).filter((s) => s.pose)).toHaveLength(4);
+    expect(run(24, { persons: 2 }).filter((s) => s.pose)).toHaveLength(12);
+  });
+
+  it("never leaves one person without a pose for half of the person tracker's 1 s, even busy", () => {
+    const poses = run(90, { loadMs: 50 }).flatMap((s, i) => (s.pose ? [i / 30] : []));
+    for (let i = 1; i < poses.length; i++) expect(poses[i]! - poses[i - 1]!).toBeLessThan(0.5);
   });
 
   it("runs faces at ~5 Hz only when mouth activity is wanted and several people are in view", () => {

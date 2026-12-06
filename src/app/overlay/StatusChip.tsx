@@ -60,9 +60,11 @@ function DevStats({ lockRef, dryRun }: { lockRef: React.RefObject<HTMLSpanElemen
   const delegate = useEngine((s) => s.delegate);
   const rate = useEngine((s) => s.rate);
   const cameraFps = useEngine((s) => s.cameraFps);
+  const handSearch = useEngine((s) => s.handSearch);
   return (
     <div className="dev-stats" data-testid="dev-stats">
       <span data-testid="dev-rate">{t("status.fps", { fps: fps.toFixed(0) })} · {rate}</span>
+      {handSearch !== null && <span data-testid="dev-hand-search">{t("status.handSearch", { count: handSearch })}</span>}
       <span data-testid="dev-camera-fps" className={isLowCameraFps(cameraFps) ? "warn" : undefined}>
         {t("status.cameraFps", { fps: cameraFps === null ? "–" : cameraFps.toFixed(0) })}
       </span>

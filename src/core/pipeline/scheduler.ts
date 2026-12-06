@@ -29,6 +29,13 @@ export interface ScheduleInput {
  */
 export const POSE_INTERVAL_S = 0.2;
 export const POSE_INTERVAL_MULTI_S = 1 / 15;
+/**
+ * One person with a hand up (every frame analysed): the pose only notices someone joining, the
+ * presenter stepping back (far) or a second hand coming up (handCount.ts), so 2.5 Hz is enough and
+ * saves a third model on most frames. Not slower: the person tracker forgets someone not seen for
+ * 1 s (maxAge), and two missed detections in a row must not drop the presenter.
+ */
+export const POSE_INTERVAL_SOLO_S = 0.4;
 
 /** Above this per-frame model time the extra models run less often; hand tracking never degrades. */
 export const LOAD_BUDGET_MS = 30;
@@ -67,8 +74,10 @@ export class LoadMeter {
 export function schedule(i: ScheduleInput): Schedule {
   const busy = i.loadMs > LOAD_BUDGET_MS;
   // With several people, poses keep hands bound to the right person; with one, they only notice
-  // someone joining or the presenter stepping back (far), which ~5 Hz is quick enough for.
-  let poseInterval = (i.persons >= 2 || i.far ? POSE_INTERVAL_MULTI_S : POSE_INTERVAL_S) + (busy ? POSE_INTERVAL_MULTI_S : 0);
+  // someone joining, the presenter stepping back (far) or a second hand coming up: ~5 Hz, and
+  // 2.5 Hz while that person's hand is up (every frame analysed, see POSE_INTERVAL_SOLO_S).
+  const base = i.persons >= 2 || i.far ? POSE_INTERVAL_MULTI_S : i.persons === 1 && !i.watching ? POSE_INTERVAL_SOLO_S : POSE_INTERVAL_S;
+  let poseInterval = base + (busy ? POSE_INTERVAL_MULTI_S : 0);
   // Without a hand the poses are all there is to notice somebody: never less than ~5 Hz.
   if (i.watching) poseInterval = Math.min(poseInterval, POSE_INTERVAL_S);
   const since = i.sincePose ?? Infinity;

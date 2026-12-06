@@ -6,7 +6,7 @@ import type { FromWorker, ToWorker } from "./protocol.ts";
 type Result = Extract<FromWorker, { type: "result" }>;
 
 const emptyResult = (id: number): Result =>
-  ({ type: "result", id, hands: [], poses: null, faces: null, handMs: 0, poseMs: 0, faceMs: 0, cropMs: 0 });
+  ({ type: "result", id, hands: [], poses: null, faces: null, handMs: 0, poseMs: 0, faceMs: 0, cropMs: 0, oneHand: false });
 
 /** Promise-based handle to the vision worker. */
 export class VisionWorker implements VisionBackend {

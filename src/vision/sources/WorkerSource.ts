@@ -17,6 +17,8 @@ export interface WorkerSourceNeeds {
   wristCrops: Rect[];
   /** Analyse the whole frame regardless of the zone (zone-proposal step only). */
   fullFrame: boolean;
+  /** One hand is enough (one person, no second hand raised): the hand model that looks for 1. */
+  oneHand?: boolean;
 }
 
 export interface WorkerStats {
@@ -41,6 +43,8 @@ export interface WorkerStats {
   results: number;
   /** Model time of the newest result (only the models that ran on that frame), ms. */
   lastModelMs: number;
+  /** The newest result came from the hand model that looks for one hand. */
+  oneHand: boolean;
 }
 
 /**
@@ -88,7 +92,7 @@ export class WorkerSource implements LandmarkSource {
   private lastCallback = 0;
   private ticker: Ticker | null = null;
   private onFrame: ((frame: FrameObs, meta: FrameMeta) => void) | null = null;
-  readonly stats: WorkerStats = { cameraFrames: 0, analysed: 0, dropped: 0, skipped: 0, pumped: 0, handMs: 0, poseMs: 0, faceMs: 0, cropMs: 0, pipelineMs: 0, modelMsTotal: 0, results: 0, lastModelMs: 0 };
+  readonly stats: WorkerStats = { cameraFrames: 0, analysed: 0, dropped: 0, skipped: 0, pumped: 0, handMs: 0, poseMs: 0, faceMs: 0, cropMs: 0, pipelineMs: 0, modelMsTotal: 0, results: 0, lastModelMs: 0, oneHand: false };
   private readonly video: HTMLVideoElement;
   private readonly worker: VisionBackend;
   private readonly needs: () => WorkerSourceNeeds;
@@ -171,7 +175,7 @@ export class WorkerSource implements LandmarkSource {
     const display = pumped ? null : this.display();
     const held = display ? display.hold(v, W, H) : null;
     createImageBitmap(v, px.sx, px.sy, px.sw, px.sh)
-      .then((bitmap) => this.worker.detect({ bitmap, ts, crop, pose: need.pose, face: need.face && need.pose, wristCrops: need.wristCrops }))
+      .then((bitmap) => this.worker.detect({ bitmap, ts, crop, pose: need.pose, face: need.face && need.pose, wristCrops: need.wristCrops, oneHand: !!need.oneHand }))
       .then((r) => {
         if (!this.running) return;
         const tDone = performance.now();
@@ -179,6 +183,7 @@ export class WorkerSource implements LandmarkSource {
         if (r.poses) this.stats.poseMs = r.poseMs;
         if (r.faces) this.stats.faceMs = r.faceMs;
         this.stats.cropMs = r.cropMs;
+        this.stats.oneHand = r.oneHand;
         this.stats.pipelineMs = tDone - tCap;
         this.stats.lastModelMs = r.handMs + r.poseMs + r.faceMs + r.cropMs;
         this.stats.modelMsTotal += this.stats.lastModelMs;

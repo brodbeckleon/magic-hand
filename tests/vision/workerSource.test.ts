@@ -61,7 +61,7 @@ beforeEach(() => {
   backend = {
     inWorker: true,
     init: vi.fn(),
-    detect: vi.fn(async () => ({ hands: [], poses: null, faces: null, handMs: 1, poseMs: 0, faceMs: 0, cropMs: 0 })),
+    detect: vi.fn(async () => ({ hands: [], poses: null, faces: null, handMs: 1, poseMs: 0, faceMs: 0, cropMs: 0, oneHand: false })),
     reset: vi.fn(),
     setNumHands: vi.fn(),
     setNumPoses: vi.fn(),
@@ -129,7 +129,7 @@ describe("WorkerSource watchdog pump", () => {
 
   it("keeps the in-flight limit, and its ticks are not counted as dropped camera frames", async () => {
     let release: () => void = () => undefined;
-    backend.detect.mockImplementation(() => new Promise((r) => (release = () => r({ hands: [], poses: null, faces: null, handMs: 1, poseMs: 0, faceMs: 0, cropMs: 0 }))));
+    backend.detect.mockImplementation(() => new Promise((r) => (release = () => r({ hands: [], poses: null, faces: null, handMs: 1, poseMs: 0, faceMs: 0, cropMs: 0, oneHand: false }))));
     now += 2000;
     for (let i = 0; i < 5; i++) {
       ticker.tick();
