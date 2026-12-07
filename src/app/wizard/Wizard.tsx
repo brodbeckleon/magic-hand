@@ -6,8 +6,10 @@ import { spring } from "../design/controls.tsx";
 import { useEngineInstance } from "../engine/context.ts";
 import { useSettings } from "../state/settings.ts";
 import { useUi, type WizardKind } from "../state/ui.ts";
-import { ArmStep, DirectionStep, DoneStep, FramingStep, PracticeStep, SummaryStep, WelcomeStep, ZoneStep, type PracticeSwipe, type StepNav } from "./steps.tsx";
+import { ArmStep, DirectionStep, DoneStep, FramingStep, MAX_PRACTICE_PEOPLE, PracticeStep, SummaryStep, WelcomeStep, ZoneStep, type PracticeSet, type StepNav } from "./steps.tsx";
 import "./wizard.css";
+
+const EMPTY_SET: PracticeSet = { next: [], prev: [] };
 
 const FLOWS: Record<WizardKind, string[]> = {
   firstRun: ["welcome", "direction", "zone", "arm", "done"],
@@ -28,9 +30,17 @@ export function Wizard({ kind }: { kind: WizardKind }) {
   const steps = FLOWS[kind];
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
-  // Kept here, so going back to a practice step shows (and lets you delete) its swipes.
-  const [practice, setPractice] = useState<Record<"next" | "prev", PracticeSwipe[]>>({ next: [], prev: [] });
+  // Kept here, so going back to a practice step shows (and lets you delete) its swipes. One set per
+  // presenter: usually one; more when several presenters practise one after the other.
+  const [people, setPeople] = useState<PracticeSet[]>([EMPTY_SET]);
+  const [person, setPerson] = useState(0);
   const step = steps[index]!;
+  const practice = people[person] ?? EMPTY_SET;
+  const setPractice = (patch: Partial<PracticeSet>) => setPeople((ps) => ps.map((p, i) => (i === person ? { ...p, ...patch } : p)));
+  const goTo = useCallback((target: string, direction: number) => {
+    setDir(direction);
+    setIndex(steps.indexOf(target));
+  }, [steps]);
 
   useEffect(() => engine.suppressKeys(), [engine]);
   useEffect(() => engine.keepAwake(), [engine]);
@@ -39,14 +49,37 @@ export function Wizard({ kind }: { kind: WizardKind }) {
     if (kind === "firstRun") update({ firstRunDone: true });
     close();
   }, [kind, update, close]);
+  // A further presenter's first practice step goes back to the summary, not to arming again; a
+  // presenter who had not practised yet is dropped on the way.
+  const backToSummary = person > 0 && step === "practiceNext";
   const nav: StepNav = useMemo(() => ({
     next: () => (index + 1 < steps.length ? (setDir(1), setIndex(index + 1)) : finish()),
-    back: index > 0 ? () => (setDir(-1), setIndex(index - 1)) : undefined,
+    back: backToSummary
+      ? () => {
+          const drop = practice.next.length + practice.prev.length === 0;
+          setPeople((ps) => (drop ? ps.filter((_, i) => i !== person) : ps));
+          setPerson(drop ? people.length - 2 : person);
+          goTo("summary", -1);
+        }
+      : index > 0 ? () => (setDir(-1), setIndex(index - 1)) : undefined,
     finish,
     step: steps[index]!,
     upcoming: steps[index + 1] ?? null,
     kind,
-  }), [index, steps, finish, kind]);
+  }), [index, steps, finish, kind, backToSummary, person, people.length, practice, goTo]);
+
+  const addPerson = () => {
+    if (people.length >= MAX_PRACTICE_PEOPLE) return;
+    setPerson(people.length);
+    setPeople((ps) => [...ps, EMPTY_SET]);
+    goTo("practiceNext", 1);
+  };
+  // "Back" from the summary shows the last presenter's swipes.
+  const removePerson = (i: number) => {
+    if (people.length < 2) return;
+    setPeople((ps) => ps.filter((_, j) => j !== i));
+    setPerson(people.length - 2);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && finish();
@@ -73,9 +106,9 @@ export function Wizard({ kind }: { kind: WizardKind }) {
           {step === "framing" && <FramingStep nav={nav} />}
           {step === "zone" && <ZoneStep nav={nav} />}
           {step === "arm" && <ArmStep nav={nav} />}
-          {step === "practiceNext" && <PracticeStep nav={nav} command="next" swipes={practice.next} onChange={(next) => setPractice((p) => ({ ...p, next }))} />}
-          {step === "practicePrev" && <PracticeStep nav={nav} command="prev" swipes={practice.prev} onChange={(prev) => setPractice((p) => ({ ...p, prev }))} />}
-          {step === "summary" && <SummaryStep nav={nav} moves={[...practice.next, ...practice.prev].map((s) => s.move)} />}
+          {step === "practiceNext" && <PracticeStep nav={nav} command="next" person={person} people={people.length} swipes={practice.next} onChange={(next) => setPractice({ next })} />}
+          {step === "practicePrev" && <PracticeStep nav={nav} command="prev" person={person} people={people.length} swipes={practice.prev} onChange={(prev) => setPractice({ prev })} />}
+          {step === "summary" && <SummaryStep nav={nav} people={people} onAddPerson={people.length < MAX_PRACTICE_PEOPLE ? addPerson : undefined} onRemovePerson={removePerson} />}
           {step === "done" && <DoneStep nav={nav} onPresent={() => { finish(); setView("pill"); }} />}
         </motion.div>
       </AnimatePresence>

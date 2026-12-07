@@ -176,7 +176,7 @@ erscheint, wird wieder jedes Bild ausgewertet.
 
 | Knopf | Was er macht |
 |-------|--------------|
-| **Kalibrieren** | Geführter Ablauf: Licht- und Abstandsprüfung, Präsentationsbereich, Hand ruhig halten, dann je 3 Übungswischer in zwei getrennten Schritten (zuerst «Nächste Folie», dann «Vorherige Folie»; das Zurückführen der Hand zählt nicht). Jeder aufgezeichnete Wischer lässt sich löschen und wiederholen. Danach schlägt Magic Hand auf dich abgestimmte Werte vor (Weite, Tempo, Winkel). |
+| **Kalibrieren** | Geführter Ablauf: Licht- und Abstandsprüfung, Präsentationsbereich, Hand ruhig halten, dann je 3 Übungswischer in zwei getrennten Schritten (zuerst «Nächste Folie», dann «Vorherige Folie»; das Zurückführen der Hand zählt nicht). Jeder aufgezeichnete Wischer lässt sich löschen und wiederholen. Danach schlägt Magic Hand auf dich abgestimmte Werte vor (Weite, Tempo, Winkel). Bei mehreren Vortragenden kann über «Weitere Person üben lassen» jede Person nacheinander üben (bis 4): Die Werte reichen dann für alle (kürzeste Weite, längste Dauer, steilster Winkel), und einzelne Personen lassen sich wieder entfernen. |
 | **Hilfe** | Erste Schritte mit Animationen, **«Jetzt ausprobieren»** (zeigt live, was erkannt wurde, ohne Tasten zu senden), Probleme lösen, Datenschutz. |
 | **Einstellungen** | Siehe unten. |
 

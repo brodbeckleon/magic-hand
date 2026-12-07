@@ -515,7 +515,10 @@
       "measure": "{{d}} hand lengths · {{s}} s",
       "delete": "Delete swipe {{n}}",
       "empty": "not yet",
-      "countdown": "All {{n}} recorded. Continuing in {{s}} s; delete a swipe to do it again."
+      "countdown": "All {{n}} recorded. Continuing in {{s}} s; delete a swipe to do it again.",
+      "personTitle": "Person {{n}} · {{title}}",
+      "handover": "Person {{n}}'s turn. Whoever has practised already, please step out of the picture so only your hand counts.",
+      "handoverClaim": "Person {{n}}'s turn. With several people in view, take over first: hold an open hand (fingers up) still for about a second."
     },
     "summary": {
       "title": "Tuned to you",
@@ -529,7 +532,17 @@
       "use": "Use these",
       "keep": "Keep current",
       "notEnough": "Not enough practice swipes were recognised to tune anything. The current values stay.",
-      "purpose": "You decide whether the tuned values are used."
+      "purpose": "You decide whether the tuned values are used.",
+      "titleGroup": "Tuned to all of you",
+      "leadGroup_one": "Only one person's practice swipes count:",
+      "leadGroup_other": "From the practice swipes of {{count}} people, generous enough that everyone's swipes count:",
+      "generous": "Set very generously so everyone's swipes count: explaining gestures may change a slide more easily.",
+      "peopleLabel": "People who practised",
+      "person": "Person {{n}}",
+      "personTooFew_one": "{{count}} swipe, at least 2 needed: does not count",
+      "personTooFew_other": "{{count}} swipes, at least 2 needed: does not count",
+      "removePerson": "Remove person {{n}}",
+      "addPerson": "Let another person practise (several presenters)"
     },
     "done": {
       "title": "All set",
