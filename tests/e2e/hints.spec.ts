@@ -1,7 +1,7 @@
 import { bX, swipeHand, TwoPeople } from "../support/multi.ts";
 import { TraceBuilder } from "../support/traces.ts";
 import { expect, test } from "./fixtures.ts";
-import { open, play, playFrames, waitLive } from "./helpers.ts";
+import { open, play, playFrames, updateSettings, waitLive } from "./helpers.ts";
 
 test.describe("hints", () => {
   test.beforeEach(async ({ page }) => {
@@ -22,6 +22,7 @@ test.describe("hints", () => {
   });
 
   test("several people in view: explains how to take over", async ({ page }) => {
+    await updateSettings(page, { maxPeople: 4 }); // several presenters (the default is only me)
     await playFrames(page, new TwoPeople().run(0.6, () => ({ b: swipeHand(bX, 300) })).frames);
     await expect(page.getByTestId("hint-takeover")).toContainText("hold up an open palm");
   });

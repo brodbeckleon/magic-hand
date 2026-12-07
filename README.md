@@ -185,7 +185,7 @@ erscheint, wird wieder jedes Bild ausgewertet.
 | Bereich | Möglichkeiten |
 |---------|---------------|
 | Gesten | Bevorzugte Hand (links / beide / rechts), Wischrichtung, Empfindlichkeit (Ruhig ~37° · Normal 45° · Empfindlich ~52°), nur mit offener Hand (gestreckte Finger, egal wie die Hand gedreht ist; Standard: an) |
-| Vortragende | Erkannte Personen (nur ich, 2, 3, 4; weniger ist schneller), per Handzeichen oder automatisch: sprechende Person, aktivste Person oder beides |
+| Vortragende | Erkannte Personen (Standard: nur ich; 2, 3 oder 4 für mehrere Vortragende; weniger ist schneller), per Handzeichen oder automatisch: sprechende Person, aktivste Person oder beides |
 | Kamera | Kamera, Auflösung, Hilfe auf Distanz |
 | Präsentation | Gesendete Tasten (Pfeiltasten oder Bild auf/ab), Kamerabild beim Präsentieren (aus / klein / gross), Leiste beim Start des Präsentierens (zeigen / ausgeblendet), Ton beim Folienwechsel, Kamera bei Abwesenheit ausschalten |
 | Sprache | System, Deutsch, English |
@@ -193,7 +193,10 @@ erscheint, wird wieder jedes Bild ausgewertet.
 
 ### Mehrere Vortragende
 
-Sind mehrere Personen im Bild, darf immer nur eine Person die Folien wechseln. Sie ist im
+Standardmässig folgt Magic Hand **nur einer Person** (der, die der Kamera am nächsten steht).
+Für mehrere Vortragende in den Einstellungen **Erkannte Personen** auf 2, 3 oder 4 stellen.
+
+Sind dann mehrere Personen im Bild, darf immer nur eine Person die Folien wechseln. Sie ist im
 Kamerabild markiert, die anderen sind abgedunkelt.
 
 - **Per Handzeichen** (Standard): Wer übernehmen will, hält die **offene Hand mit den Fingern
@@ -201,8 +204,8 @@ Kamerabild markiert, die anderen sind abgedunkelt.
   Ring voll ist.
 - **Automatisch**: Magic Hand gibt das Wort der **sprechenden Person** (Mundbewegung), der
   **aktivsten Person** (Bewegung) oder nach **beidem**. Das Handzeichen übersteuert jederzeit.
-- Mit **Erkannte Personen: Nur ich** folgt Magic Hand nur der Person, die der Kamera am nächsten
-  steht, und rechnet weniger.
+- Mit **Erkannte Personen: Nur ich** (Standard) folgt Magic Hand nur der Person, die der Kamera
+  am nächsten steht, und rechnet weniger.
 - Es wird nie mitten in einer Wischgeste gewechselt. Wer kurz aus dem Bild geht, behält das
   Wort 3 Sekunden. Danach hat niemand das Wort, bis jemand wischt: Die erste Wischgeste gibt
   das Wort und wechselt die Folie (auch für die zurückkehrende Person).

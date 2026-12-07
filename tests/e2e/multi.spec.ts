@@ -1,11 +1,13 @@
 import { aX, bX, openHand, swipeHand, TwoPeople } from "../support/multi.ts";
 import { expect, test } from "./fixtures.ts";
-import { open, playFrames, sentKeys, unlockDev, waitLive } from "./helpers.ts";
+import { open, playFrames, sentKeys, unlockDev, updateSettings, waitLive } from "./helpers.ts";
 
 test.describe("several presenters", () => {
   test.beforeEach(async ({ page }) => {
     await open(page);
     await waitLive(page);
+  await updateSettings(page, { maxPeople: 4 }); // several presenters (the default is only me)
+    await updateSettings(page, { maxPeople: 4 }); // several presenters (the default is only me)
   });
 
   test("halo on the speaker, others dimmed; only the speaker changes slides; open hand takes over", async ({ page }) => {
@@ -56,6 +58,7 @@ test.describe("several presenters", () => {
 test("the presenting bar says who controls the slides, shows the take-over progress and a lost speaker", async ({ page }) => {
   await open(page);
   await waitLive(page);
+  await updateSettings(page, { maxPeople: 4 }); // several presenters (the default is only me)
   await page.getByTestId("present").click();
   const status = page.getByTestId("pill-status");
   const scene = new TwoPeople();
@@ -86,6 +89,7 @@ test("the presenting bar says who controls the slides, shows the take-over progr
 test("alone in view, an open raised hand shows no take-over ring (only the calibration ring)", async ({ page }) => {
   await open(page);
   await waitLive(page);
+  await updateSettings(page, { maxPeople: 4 }); // several presenters (the default is only me)
   const { openHand } = await import("../support/multi.ts");
   const { person } = await import("../support/poses.ts");
   const frames = Array.from({ length: 30 }, (_, i) => ({

@@ -100,6 +100,8 @@ test("looks for one hand with one person and one hand up, for two once a second 
   await open(page);
   await waitLive(page);
   await unlockDev(page);
+  // Off by default (a fast hand is lost far more often); switched on to test it.
+  await updateSettings(page, { dev: { oneHand: true } });
   const scene = (frames: unknown[] | null) => page.evaluate((f) => (window as never as OneHandHooks).__magicHand.scene(f as never), frames);
   /** Whether the newest result came from the hand model that looks for one hand. */
   const oneHand = () => page.evaluate(() => (window as never as OneHandHooks).__magicHand.workerStats()?.oneHand ?? false);
