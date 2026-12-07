@@ -15,6 +15,12 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # The models come from GCS, which sometimes drops the connection; fetch-models.ts skips
+      # files whose sha256 already matches, so a cache hit downloads nothing.
+      - uses: actions/cache@v4
+        with:
+          path: public/models
+          key: mediapipe-models-${{ hashFiles('scripts/fetch-models.ts') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm assets
       - run: pnpm lint
@@ -57,6 +63,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      # The models come from GCS, which sometimes drops the connection; fetch-models.ts skips
+      # files whose sha256 already matches, so a cache hit downloads nothing.
+      - uses: actions/cache@v4
+        with:
+          path: public/models
+          key: mediapipe-models-${{ hashFiles('scripts/fetch-models.ts') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm assets
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
@@ -109,6 +121,12 @@ jobs:
           # The WebDriver package name differs between Ubuntu releases.
           sudo apt-get install -y webkit2gtk-driver || sudo apt-get install -y webkitgtk-webdriver
       - run: cargo install tauri-driver --locked
+      # The models come from GCS, which sometimes drops the connection; fetch-models.ts skips
+      # files whose sha256 already matches, so a cache hit downloads nothing.
+      - uses: actions/cache@v4
+        with:
+          path: public/models
+          key: mediapipe-models-${{ hashFiles('scripts/fetch-models.ts') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm assets
       - run: pnpm tauri build --debug --no-bundle
