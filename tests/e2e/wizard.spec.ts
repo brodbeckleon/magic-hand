@@ -93,18 +93,24 @@ test.describe("calibration wizard", () => {
     await stepShown(page, "Hold your hand still");
 
     await play(page, new TraceBuilder().hold(1.4));
-    await expect(wizard).toContainText("Practice round");
+    await stepShown(page, "Practice: next slide");
 
-    // Practice: 3 swipes each way (wide and fast) -> no keys sent.
-    const t = new TraceBuilder().hold(0.3);
-    for (let i = 0; i < 3; i++) t.move(-220, 6, 0.28).hold(0.5).move(220, -6, 0.28).hold(0.5);
-    await play(page, t);
-    await expect(page.locator(".pip[data-on='true']")).toHaveCount(6);
-    expect(await sentKeys(page)).toEqual([]);
-    // Both sides done: the step continues by itself, the hands never need the mouse.
+    // Practice, one direction per step: 3 wide, fast swipes left, each brought back just as fast.
+    // The way back does not count. No keys are sent.
+    const left = new TraceBuilder().hold(0.3);
+    for (let i = 0; i < 3; i++) left.move(-220, 6, 0.28).hold(0.5).move(220, -6, 0.28).hold(0.5);
+    await play(page, left);
+    await expect(page.locator(".pip[data-on='true']")).toHaveCount(3);
+    // Done: the step continues by itself after a short countdown, the hands never need the mouse.
     await expect(page.getByTestId("auto-next")).toBeVisible();
+    await stepShown(page, "Practice: previous slide");
+    const right = new TraceBuilder().hold(0.3);
+    for (let i = 0; i < 3; i++) right.move(220, -6, 0.28).hold(0.5).move(-220, 6, 0.28).hold(0.5);
+    await play(page, right);
+    await expect(page.locator(".pip[data-on='true']")).toHaveCount(3);
+    expect(await sentKeys(page)).toEqual([]);
 
-    await expect(page.getByTestId("summary-table")).toBeVisible();
+    await expect(page.getByTestId("summary-table")).toBeVisible({ timeout: 10_000 });
     await page.getByTestId("summary-use").click();
     await expect(wizard).toHaveCount(0);
     const s = await settings(page);

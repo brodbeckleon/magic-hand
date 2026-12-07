@@ -1,18 +1,18 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Movement } from "../../core/calibration/practice.ts";
 import { Icon } from "../design/Icon.tsx";
 import { spring } from "../design/controls.tsx";
 import { useEngineInstance } from "../engine/context.ts";
 import { useSettings } from "../state/settings.ts";
 import { useUi, type WizardKind } from "../state/ui.ts";
-import { ArmStep, DirectionStep, DoneStep, FramingStep, PracticeStep, SummaryStep, WelcomeStep, ZoneStep, type StepNav } from "./steps.tsx";
+import { ArmStep, DirectionStep, DoneStep, FramingStep, PracticeStep, SummaryStep, WelcomeStep, ZoneStep, type PracticeSwipe, type StepNav } from "./steps.tsx";
 import "./wizard.css";
 
 const FLOWS: Record<WizardKind, string[]> = {
   firstRun: ["welcome", "direction", "zone", "arm", "done"],
-  calibrate: ["framing", "zone", "arm", "practice", "summary"],
+  // One practice step per command, so the hand coming back is never taken for a swipe the other way.
+  calibrate: ["framing", "zone", "arm", "practiceNext", "practicePrev", "summary"],
 };
 
 /**
@@ -28,7 +28,8 @@ export function Wizard({ kind }: { kind: WizardKind }) {
   const steps = FLOWS[kind];
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
-  const [moves, setMoves] = useState<Movement[]>([]);
+  // Kept here, so going back to a practice step shows (and lets you delete) its swipes.
+  const [practice, setPractice] = useState<Record<"next" | "prev", PracticeSwipe[]>>({ next: [], prev: [] });
   const step = steps[index]!;
 
   useEffect(() => engine.suppressKeys(), [engine]);
@@ -72,8 +73,9 @@ export function Wizard({ kind }: { kind: WizardKind }) {
           {step === "framing" && <FramingStep nav={nav} />}
           {step === "zone" && <ZoneStep nav={nav} />}
           {step === "arm" && <ArmStep nav={nav} />}
-          {step === "practice" && <PracticeStep nav={nav} onDone={setMoves} />}
-          {step === "summary" && <SummaryStep nav={nav} moves={moves} />}
+          {step === "practiceNext" && <PracticeStep nav={nav} command="next" swipes={practice.next} onChange={(next) => setPractice((p) => ({ ...p, next }))} />}
+          {step === "practicePrev" && <PracticeStep nav={nav} command="prev" swipes={practice.prev} onChange={(prev) => setPractice((p) => ({ ...p, prev }))} />}
+          {step === "summary" && <SummaryStep nav={nav} moves={[...practice.next, ...practice.prev].map((s) => s.move)} />}
           {step === "done" && <DoneStep nav={nav} onPresent={() => { finish(); setView("pill"); }} />}
         </motion.div>
       </AnimatePresence>

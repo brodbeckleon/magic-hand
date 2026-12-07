@@ -51,13 +51,24 @@
 
 .arm-visual { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 8px 0; }
 
-.practice-targets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.practice-target { display: grid; justify-items: center; gap: 8px; padding: 14px; border-radius: var(--radius-m); background: rgb(255 255 255 / 0.05); transition: background 200ms; }
+/* One practice step per direction: the arrow, and one slot per swipe that can be deleted. */
+.practice-target { display: grid; justify-items: center; gap: 10px; padding: 14px; border-radius: var(--radius-m); background: rgb(255 255 255 / 0.05); transition: background 200ms; }
 .practice-target[data-done="true"] { background: rgb(18 165 148 / 0.16); }
-.practice-target small { color: var(--text-dim); }
-.pips { display: flex; gap: 6px; }
-.pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); transition: background 150ms, border-color 150ms; }
-.pip[data-on="true"] { background: var(--teal); border-color: var(--teal); }
+.practice-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.practice-slot {
+  display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 6px 0 10px; border-radius: var(--radius-s);
+  border: 1px dashed rgb(255 255 255 / 0.25); transition: background 150ms, border-color 150ms;
+}
+.practice-slot[data-on="true"] { border: 1px solid var(--teal); background: rgb(18 165 148 / 0.14); }
+.slot-n {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700;
+  border: 2px solid rgb(255 255 255 / 0.35);
+}
+.practice-slot[data-on="true"] .slot-n { background: var(--teal); border-color: var(--teal); color: var(--bg); }
+.slot-measure { flex: 1; font-size: 13px; }
+.slot-measure.dim { color: var(--text-dim); }
+.slot-delete { width: 30px; height: 30px; color: var(--text); }
+.slot-delete:hover { background: rgb(255 107 91 / 0.18); color: var(--danger); }
 .practice-feedback { min-height: 26px; text-align: center; }
 .fb.ok { color: var(--green); font-weight: 600; }
 .fb.diagonal { color: var(--amber); font-weight: 600; }

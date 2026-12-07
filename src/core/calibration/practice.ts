@@ -73,3 +73,26 @@ export class MovementSegmenter {
     };
   }
 }
+
+export type PracticeDirection = "left" | "right";
+
+/**
+ * The direction (in the mirrored view, as the presenter sees it) that means `command`: swiping left
+ * is "next" unless the direction is reversed.
+ */
+export function practiceDirection(command: "next" | "prev", reverse: boolean): PracticeDirection {
+  const nextIsLeft = !reverse;
+  return (command === "next") === nextIsLeft ? "left" : "right";
+}
+
+/**
+ * What a movement means in the practice step for one direction:
+ *  - "swipe": in that direction and horizontal enough: recorded,
+ *  - "diagonal": in that direction but too steep: explained, not recorded,
+ *  - "other": the other direction, typically the hand coming back after a swipe: ignored. Practising
+ *    one direction at a time is what keeps this movement from counting as a swipe the other way.
+ */
+export function judgePracticeMove(m: Pick<Movement, "dx" | "dy">, want: PracticeDirection, maxSlope: number): "swipe" | "diagonal" | "other" {
+  if ((m.dx < 0 ? "left" : "right") !== want) return "other";
+  return Math.abs(m.dy) > maxSlope * Math.abs(m.dx) ? "diagonal" : "swipe";
+}

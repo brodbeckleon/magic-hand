@@ -501,14 +501,19 @@
       "early": "Das war eine Wischgeste, aber die Gesten sind noch nicht aktiv: zuerst ruhig halten."
     },
     "practice": {
-      "title": "Übungsrunde",
-      "lead": "Wische {{n}}× in jede Richtung, so wie du es beim Präsentieren machen würdest. Magic Hand lernt dabei dein Tempo und deine Weite.",
-      "swipeLeft": "Nach links wischen",
-      "swipeRight": "Nach rechts wischen",
+      "lead": "Wische {{n}}× {{dir}} («{{cmd}}»), so wie beim Präsentieren. Führe die Hand danach ruhig zurück: Das zählt nicht.",
       "ok": "Erkannt!",
       "diagonal": "Zu schräg, eher waagrecht wischen",
       "note": "Während der Übung werden keine Tasten gesendet.",
-      "purpose": "Magic Hand passt sich an, wie schnell und wie weit du wischst. Dabei wechselt keine Folie."
+      "titleNext": "Übung: nächste Folie",
+      "titlePrev": "Übung: vorherige Folie",
+      "toLeft": "nach links",
+      "toRight": "nach rechts",
+      "slots": "Aufgezeichnete Wischer für «{{cmd}}»",
+      "measure": "{{d}} Handlängen · {{s}} s",
+      "delete": "Wischer {{n}} löschen",
+      "empty": "noch offen",
+      "countdown": "Alle {{n}} aufgezeichnet. Weiter in {{s}} s; lösche einen Wischer, um ihn zu wiederholen."
     },
     "summary": {
       "title": "Auf dich abgestimmt",
@@ -538,13 +543,20 @@
       "direction": "Du wählst die Wischrichtung.",
       "zone": "Du legst den Bereich fest, in dem du präsentierst.",
       "arm": "Du aktivierst die Gesten, indem du eine Hand ruhig hältst.",
-      "practice": "Ein paar Übungswischer, dabei wechselt keine Folie.",
       "summary": "Du siehst die an dich angepassten Werte.",
       "done": "Du kannst mit dem Präsentieren beginnen.",
       "end": {
         "firstRun": "«Präsentieren» macht Magic Hand zur kleinen Leiste über deinen Folien.",
         "calibrate": "Der Assistent schliesst sich, und du bist zurück in der Hauptansicht."
-      }
+      },
+      "practiceNext": "Ein paar Übungswischer für «Nächste Folie», dabei wechselt keine Folie.",
+      "practicePrev": "Dasselbe für «Vorherige Folie»."
+    },
+    "practiceNext": {
+      "purpose": "Magic Hand lernt, wie schnell und wie weit du wischst. Eine Richtung nach der anderen, damit das Zurückführen der Hand nie als Wischgeste zählt."
+    },
+    "practicePrev": {
+      "purpose": "Dasselbe für die andere Richtung. Dabei wechselt keine Folie."
     }
   },
   "hints": {
