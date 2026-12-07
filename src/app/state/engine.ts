@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { CameraError } from "../../vision/camera.ts";
-import type { Side } from "../../core/types.ts";
+import type { Command, Side } from "../../core/types.ts";
 import type { Delegate } from "../../vision/landmarkers.ts";
 import type { RateMode } from "../../core/pipeline/governor.ts";
 
@@ -37,6 +37,8 @@ export interface UiEvent {
   side?: Side;
   /** A slide change made with a button (bar, tray menu), not a swipe. */
   manual?: boolean;
+  /** key_focus / key_failed: the slide change that was recognised but not made. */
+  command?: Command;
 }
 
 interface EngineStore {

@@ -53,6 +53,9 @@
 .arrow-flash .card { display: grid; justify-items: center; gap: 6px; padding: 18px 28px; border-radius: var(--radius-l); }
 .arrow-flash svg { width: min(36vw, 320px); height: auto; }
 .arrow-flash .text { font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+/* Recognised, but not sent (Magic Hand itself had the focus): amber, with what to do. */
+.arrow-flash .card[data-kind="key_focus"] .text { color: var(--amber); }
+.arrow-flash .sub { font-size: 14px; color: var(--text); max-width: 34ch; text-align: center; line-height: 1.4; }
 
 .arm-ring-track { stroke: rgb(255 255 255 / 0.25); }
 .arm-ring-fill { stroke: var(--teal); }
