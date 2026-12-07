@@ -27,6 +27,11 @@ pub fn run() {
                 )?;
             }
             tray::manage(app.handle())?;
+            // The normal window is opaque on macOS (see window::NORMAL_BG); only the pill is transparent.
+            #[cfg(target_os = "macos")]
+            if let Some(w) = tauri::Manager::get_webview_window(app, "main") {
+                w.set_background_color(Some(window::NORMAL_BG))?;
+            }
             window::watch_screens(app.handle());
             Ok(())
         })

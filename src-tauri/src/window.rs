@@ -19,6 +19,13 @@ struct Inner {
 pub struct WindowState(Mutex<Inner>);
 
 const MIN_SIZE: LogicalSize<f64> = LogicalSize::new(640.0, 480.0);
+/**
+ * Background of the normal window on macOS (the app's --bg). The window is transparent for the
+ * pill's rounded shape; as the normal window it must not be, or wherever the page does not reach
+ * (the title bar area once tao rebuilt the style mask) the desktop shows through.
+ */
+#[cfg(target_os = "macos")]
+pub const NORMAL_BG: tauri::window::Color = tauri::window::Color(13, 14, 18, 255);
 /// Distance of the pill from the top edge of the screen (below the macOS menu bar).
 const PILL_TOP: f64 = 44.0;
 
@@ -55,6 +62,9 @@ fn enter_pill<R: Runtime>(
     }
     w.set_decorations(false)?;
     w.set_shadow(false)?;
+    // Transparent again (the window's configured clear background), for the pill's rounded shape.
+    #[cfg(target_os = "macos")]
+    w.set_background_color(None)?;
     // Size first, then lock it (GTK ignores programmatic resizes of non-resizable windows).
     w.set_min_size(None::<Size>)?;
     w.set_size(LogicalSize::new(width, height))?;
@@ -83,6 +93,9 @@ fn leave_pill<R: Runtime>(w: &WebviewWindow<R>, state: &WindowState) -> tauri::R
     // tauri.conf.json, or the content no longer extends under the traffic lights.
     #[cfg(target_os = "macos")]
     w.set_title_bar_style(tauri::TitleBarStyle::Overlay)?;
+    // Opaque again: the title bar area showed the desktop through the transparent window.
+    #[cfg(target_os = "macos")]
+    w.set_background_color(Some(NORMAL_BG))?;
     w.set_shadow(true)?;
     w.set_resizable(true)?;
     w.set_min_size(Some(Size::Logical(MIN_SIZE)))?;
