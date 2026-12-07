@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { autotune, AUTOTUNE_BOUNDS } from "../../core/calibration/autotune.ts";
 import { checkFraming, meanLuma, type Check } from "../../core/calibration/framingCheck.ts";
-import { MovementSegmenter, type Movement } from "../../core/calibration/practice.ts";
+import { judgePracticeMove, MovementSegmenter, practiceDirection, type Movement } from "../../core/calibration/practice.ts";
 import type { PoseObs } from "../../core/types.ts";
 import { proposeZone } from "../../core/zone/proposeZone.ts";
 import type { Rect } from "../../core/zone/Zone.ts";
@@ -302,46 +302,77 @@ export function ArmStep({ nav, autoNext = true }: { nav: StepNav; autoNext?: boo
 
 // ---------------------------------------------------------------------------------------------
 export const PRACTICE_PER_SIDE = 3;
+/** Once a direction's swipes are complete, the step waits this long before moving on (ms): time to delete one. */
+export const PRACTICE_CONFIRM_MS = 3000;
 
-export function PracticeStep({ nav, onDone }: { nav: StepNav; onDone: (m: Movement[]) => void }) {
+/** A recorded practice swipe; the id stays when others are deleted. */
+export interface PracticeSwipe {
+  id: number;
+  move: Movement;
+}
+
+let nextSwipeId = 1;
+
+/**
+ * Practice for one command at a time ("next", then "prev"), so the hand coming back after a swipe
+ * is never counted as a swipe the other way: only movements in this step's direction count. Every
+ * recorded swipe can be deleted and done again; once all are there, a short countdown leaves time
+ * for that before the step moves on by itself (the hands are busy, the mouse is out of reach).
+ */
+export function PracticeStep({ nav, command, swipes, onChange }: {
+  nav: StepNav;
+  command: "next" | "prev";
+  swipes: PracticeSwipe[];
+  onChange: (swipes: PracticeSwipe[]) => void;
+}) {
   const { t } = useTranslation();
-  const [moves, setMoves] = useState<Movement[]>([]);
-  const [feedback, setFeedback] = useState<{ id: number; kind: "ok" | "diagonal"; dir: "left" | "right" } | null>(null);
-  const counts = {
-    left: moves.filter((m) => m.dx < 0).length,
-    right: moves.filter((m) => m.dx > 0).length,
-  };
+  const reverse = useSettings((s) => s.reverse);
+  const want = practiceDirection(command, reverse);
+  const [feedback, setFeedback] = useState<{ id: number; kind: "ok" | "diagonal" } | null>(null);
+  // useMovements calls the newest version of this callback, so `swipes` is always current.
   useMovements((m) => {
-    const dir = m.dx < 0 ? "left" : "right";
     // As generous as calibration may tune the angle; steeper movements are not swipes.
-    if (Math.abs(m.dy) > AUTOTUNE_BOUNDS.maxSlope[1] * Math.abs(m.dx)) {
-      setFeedback({ id: Date.now(), kind: "diagonal", dir });
+    const verdict = judgePracticeMove(m, want, AUTOTUNE_BOUNDS.maxSlope[1]);
+    if (verdict === "other") return; // the hand coming back, or the other direction
+    if (verdict === "diagonal") {
+      setFeedback({ id: Date.now(), kind: "diagonal" });
       return;
     }
-    setMoves((list) => (list.filter((x) => (x.dx < 0) === (m.dx < 0)).length >= PRACTICE_PER_SIDE ? list : [...list, m]));
-    setFeedback({ id: Date.now(), kind: "ok", dir });
+    if (swipes.length >= PRACTICE_PER_SIDE) return;
+    onChange([...swipes, { id: nextSwipeId++, move: m }]);
+    setFeedback({ id: Date.now(), kind: "ok" });
   });
-  const done = counts.left >= PRACTICE_PER_SIDE && counts.right >= PRACTICE_PER_SIDE;
-  const finish = () => {
-    onDone(moves);
-    nav.next();
-  };
-  // The hands are busy swiping: once both sides are done, go on without the mouse.
-  useAutoNext(done, finish);
+  const done = swipes.length >= PRACTICE_PER_SIDE;
+  useAutoNext(done, nav.next, PRACTICE_CONFIRM_MS);
+  const dirText = t(want === "left" ? "wizard.practice.toLeft" : "wizard.practice.toRight");
+  const cmdText = t(command === "next" ? "pill.nextSlide" : "pill.prevSlide");
   return (
-    <StepFrame nav={nav} title={t("wizard.practice.title")} onBack={nav.back}
-      primary={{ label: done ? t("common.next") : t("common.skip"), onClick: finish, disabled: false }}>
-      <p>{t("wizard.practice.lead", { n: PRACTICE_PER_SIDE })}</p>
-      <div className="practice-targets" data-testid="practice">
-        {(["left", "right"] as const).map((d) => (
-          <div key={d} className="practice-target" data-done={counts[d] >= PRACTICE_PER_SIDE}>
-            <Icon name={d === "left" ? "arrowLeft" : "arrowRight"} size={28} />
-            <div className="pips">
-              {Array.from({ length: PRACTICE_PER_SIDE }, (_, i) => <span key={i} className="pip" data-on={i < counts[d]} />)}
-            </div>
-            <small>{t(d === "left" ? "wizard.practice.swipeLeft" : "wizard.practice.swipeRight")}</small>
-          </div>
-        ))}
+    <StepFrame nav={nav} title={t(command === "next" ? "wizard.practice.titleNext" : "wizard.practice.titlePrev")} onBack={nav.back}
+      primary={{ label: done ? t("common.next") : t("common.skip"), onClick: nav.next }}>
+      <p>{t("wizard.practice.lead", { n: PRACTICE_PER_SIDE, dir: dirText, cmd: cmdText })}</p>
+      <div className="practice-target" data-testid="practice" data-direction={want} data-done={done}>
+        <Icon name={want === "left" ? "arrowLeft" : "arrowRight"} size={28} />
+        <ol className="practice-slots" aria-label={t("wizard.practice.slots", { cmd: cmdText })}>
+          {Array.from({ length: PRACTICE_PER_SIDE }, (_, i) => {
+            const s = swipes[i];
+            return (
+              <li key={s ? s.id : `empty${i}`} className="pip practice-slot" data-on={!!s} data-testid="practice-slot">
+                <span className="slot-n">{i + 1}</span>
+                {s ? (
+                  <>
+                    <span className="slot-measure">{t("wizard.practice.measure", { d: Math.abs(s.move.dx).toFixed(1), s: s.move.duration.toFixed(2) })}</span>
+                    <button className="icon-btn slot-delete" data-testid="practice-delete" aria-label={t("wizard.practice.delete", { n: i + 1 })}
+                      title={t("wizard.practice.delete", { n: i + 1 })} onClick={() => onChange(swipes.filter((x) => x.id !== s.id))}>
+                      <Icon name="close" size={14} />
+                    </button>
+                  </>
+                ) : (
+                  <span className="slot-measure dim">{t("wizard.practice.empty")}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </div>
       <div className="practice-feedback" aria-live="polite">
         <AnimatePresence mode="wait">
@@ -352,8 +383,28 @@ export function PracticeStep({ nav, onDone }: { nav: StepNav; onDone: (m: Moveme
           )}
         </AnimatePresence>
       </div>
-      {done ? <AutoNextNote /> : <p className="dim small">{t("wizard.practice.note")}</p>}
+      {done ? (
+        <CountdownNote total={PRACTICE_CONFIRM_MS} />
+      ) : (
+        <p className="dim small">{t("wizard.practice.note")}</p>
+      )}
     </StepFrame>
+  );
+}
+
+/** "All recorded, continuing in 3 s": counts down from when it appears (it remounts each time). */
+function CountdownNote({ total }: { total: number }) {
+  const { t } = useTranslation();
+  const [end] = useState(() => performance.now() + total);
+  const [left, setLeft] = useState(total);
+  useEffect(() => {
+    const id = window.setInterval(() => setLeft(Math.max(0, end - performance.now())), 200);
+    return () => window.clearInterval(id);
+  }, [end]);
+  return (
+    <p className="ok-note" data-testid="auto-next" role="status">
+      <Icon name="check" size={18} /> {t("wizard.practice.countdown", { n: PRACTICE_PER_SIDE, s: Math.ceil(left / 1000) })}
+    </p>
   );
 }
 

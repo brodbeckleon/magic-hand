@@ -57,7 +57,7 @@ test.describe("calibration wizard explains each step", () => {
     // Arming: off until the hold is done, a swipe is told to hold still, then a clear confirmation.
     await stepShown(page, "Hold your hand still");
     await expect(about(page)).toContainText("Before that, no gesture changes a slide.");
-    await expect(about(page)).toContainText("Next: A few practice swipes; no slide changes.");
+    await expect(about(page)).toContainText("Next: A few practice swipes for “next slide”; no slide changes.");
     await expect(page.getByTestId("arm-off")).toContainText("Gestures are off until you hold one hand still.");
     await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
     await play(page, new TraceBuilder().move(-160, 0, 0.25).hold(0.3));
@@ -70,7 +70,11 @@ test.describe("calibration wizard explains each step", () => {
     expect(await sentKeys(page)).toEqual([]);
 
     // It moves on by itself after the confirmation could be read.
-    await stepShown(page, "Practice round");
+    await stepShown(page, "Practice: next slide");
+    await expect(about(page)).toContainText("One direction at a time, so bringing your hand back never counts as a swipe.");
+    await expect(about(page)).toContainText("Next: The same for “previous slide”.");
+    await page.getByTestId("wizard-next").click();
+    await stepShown(page, "Practice: previous slide");
     await expect(about(page)).toContainText("Next: You see the values tuned to you.");
     await page.getByTestId("wizard-next").click();
     await stepShown(page, "Tuned to you");
@@ -96,5 +100,72 @@ test.describe("first-run wizard explains each step", () => {
     await play(page, new TraceBuilder().hold(1.4));
     await expect(page.getByTestId("arm-done")).toContainText("Gesten sind jetzt aktiv");
     await expect(about(page)).toContainText("Danach: «Präsentieren» macht Magic Hand zur kleinen Leiste", { timeout: 10_000 });
+  });
+});
+
+test.describe("practice swipes, one direction per step", () => {
+  /** Opens the calibration and goes to the first practice step ("next slide"). */
+  async function toPractice(page: import("@playwright/test").Page) {
+    await open(page);
+    await waitLive(page);
+    await page.getByTestId("open-calibrate").click();
+    await page.getByTestId("wizard-next").click(); // framing
+    await stepShown(page, "Your presenting area");
+    await play(page, new TraceBuilder().hold(3.4));
+    await page.getByTestId("zone-confirm").click();
+    // The arming step resets the calibration when it appears: hold only once it is there.
+    await stepShown(page, "Hold your hand still");
+    await play(page, new TraceBuilder().hold(1.4));
+    await stepShown(page, "Practice: next slide");
+  }
+  const filled = (page: import("@playwright/test").Page) => page.locator("[data-testid=practice-slot][data-on='true']");
+  /** A brisk swipe to the left (next slide) and the hand brought back just as briskly. */
+  const swipeAndBack = () => new TraceBuilder().hold(0.3).move(-220, 6, 0.28).hold(0.5).move(220, -6, 0.28).hold(0.5);
+
+  test("the way back is not counted; a wrong swipe can be deleted and done again; the countdown waits for it", async ({ page }) => {
+    await toPractice(page);
+    await expect(page.getByTestId("practice")).toHaveAttribute("data-direction", "left");
+    await play(page, swipeAndBack());
+    await expect(filled(page)).toHaveCount(1); // not 2: the way back went the other direction
+    await expect(filled(page).first()).toContainText("hand lengths");
+
+    // Delete it (keyboard-reachable, labelled) and do it again.
+    const del = page.getByRole("button", { name: "Delete swipe 1" });
+    await del.focus();
+    await page.keyboard.press("Enter");
+    await expect(filled(page)).toHaveCount(0);
+
+    await play(page, swipeAndBack().move(-220, 6, 0.28).hold(0.5).move(220, -6, 0.28).hold(0.5).move(-220, 6, 0.28).hold(0.3));
+    await expect(filled(page)).toHaveCount(3);
+    await expect(page.getByTestId("auto-next")).toContainText("Continuing in");
+
+    // Deleting during the countdown stops it: the step stays until the swipe is done again.
+    await page.getByRole("button", { name: "Delete swipe 2" }).click();
+    await expect(filled(page)).toHaveCount(2);
+    await expect(page.getByTestId("auto-next")).toHaveCount(0);
+    await page.waitForTimeout(3500);
+    await stepShown(page, "Practice: next slide");
+    await play(page, swipeAndBack());
+    await expect(filled(page)).toHaveCount(3);
+    await stepShown(page, "Practice: previous slide");
+    await expect(page.getByTestId("practice")).toHaveAttribute("data-direction", "right");
+    expect(await sentKeys(page)).toEqual([]);
+  });
+
+  test("with the direction reversed, next slide is practised to the right", async ({ page }) => {
+    await open(page);
+    await waitLive(page);
+    await page.evaluate(() => (window as never as { __magicHand: { settings: { getState(): { update(p: object): void } } } }).__magicHand.settings.getState().update({ reverse: true }));
+    await page.getByTestId("open-calibrate").click();
+    await page.getByTestId("wizard-next").click();
+    await stepShown(page, "Your presenting area");
+    await play(page, new TraceBuilder().hold(3.4));
+    await page.getByTestId("zone-confirm").click();
+    await stepShown(page, "Hold your hand still");
+    await play(page, new TraceBuilder().hold(1.4));
+    await stepShown(page, "Practice: next slide");
+    await expect(page.getByTestId("practice")).toHaveAttribute("data-direction", "right");
+    await play(page, swipeAndBack()); // left and back: only the way back (right) counts here
+    await expect(filled(page)).toHaveCount(1);
   });
 });

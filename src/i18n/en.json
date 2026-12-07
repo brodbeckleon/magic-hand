@@ -501,14 +501,19 @@
       "early": "That was a swipe, but gestures are not active yet: hold still first."
     },
     "practice": {
-      "title": "Practice round",
-      "lead": "Swipe {{n}}× in each direction, the way you would while presenting. Magic Hand learns your speed and reach.",
-      "swipeLeft": "Swipe left",
-      "swipeRight": "Swipe right",
+      "lead": "Swipe {{n}}× {{dir}} (“{{cmd}}”), the way you would while presenting. Bring your hand back calmly: that does not count.",
       "ok": "Got it!",
       "diagonal": "Too diagonal, swipe more horizontally",
       "note": "No keys are sent during practice.",
-      "purpose": "Magic Hand adapts to how fast and how far you swipe. No slide changes meanwhile."
+      "titleNext": "Practice: next slide",
+      "titlePrev": "Practice: previous slide",
+      "toLeft": "to the left",
+      "toRight": "to the right",
+      "slots": "Recorded swipes for “{{cmd}}”",
+      "measure": "{{d}} hand lengths · {{s}} s",
+      "delete": "Delete swipe {{n}}",
+      "empty": "not yet",
+      "countdown": "All {{n}} recorded. Continuing in {{s}} s; delete a swipe to do it again."
     },
     "summary": {
       "title": "Tuned to you",
@@ -538,13 +543,20 @@
       "direction": "You choose the swipe direction.",
       "zone": "You set the area where you present.",
       "arm": "You activate gestures by holding one hand still.",
-      "practice": "A few practice swipes; no slide changes.",
       "summary": "You see the values tuned to you.",
       "done": "You can start presenting.",
       "end": {
         "firstRun": "“Present” turns Magic Hand into a small bar above your slides.",
         "calibrate": "The wizard closes and you are back in the main view."
-      }
+      },
+      "practiceNext": "A few practice swipes for “next slide”; no slide changes.",
+      "practicePrev": "The same for “previous slide”."
+    },
+    "practiceNext": {
+      "purpose": "Magic Hand learns how fast and how far you swipe. One direction at a time, so bringing your hand back never counts as a swipe."
+    },
+    "practicePrev": {
+      "purpose": "The same for the other direction. No slide changes meanwhile."
     }
   },
   "hints": {
