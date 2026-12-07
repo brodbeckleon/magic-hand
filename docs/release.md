@@ -1,6 +1,6 @@
 # Release
 
-CI baut bei jedem Pull Request Installer für macOS (Universal-DMG, ad hoc signiert) und Windows
+CI baut bei jedem Pull Request Installer für macOS (Universal-DMG, ad hoc signiert), Linux (experimentell: AppImage, `.deb`) und Windows
 (NSIS/MSI, unsigniert) und legt sie als Artefakte des Workflow-Laufs ab. Für eine Verteilung an
 Dritte ohne Warnungen müssen sie mit einem Zertifikat signiert sein (siehe unten).
 
@@ -22,8 +22,8 @@ veröffentlicht sie unter **Releases** auf GitHub.
    - prüft, dass der Tag zur Version passt (`pnpm version:check`), sonst bricht er ab;
    - legt einen Release-Entwurf an, mit automatisch erzeugten Release Notes (die gemergten Pull
      Requests seit dem letzten Tag);
-   - baut macOS (eine Universal-DMG für Apple Silicon und Intel) und Windows (`.exe` und `.msi`)
-     und lädt sie in den Entwurf hoch;
+   - baut macOS (eine Universal-DMG für Apple Silicon und Intel), Windows (`.exe` und `.msi`) und
+     Linux (experimentell: `.AppImage` und `.deb`, auf Ubuntu 22.04) und lädt sie in den Entwurf hoch;
    - prüft die Signatur der macOS-App (`scripts/verify-macos-signature.sh`, siehe unten);
    - veröffentlicht das Release erst, wenn beide Plattformen erfolgreich waren. Schlägt ein Build
      fehl, bleibt der Entwurf liegen: unter *Releases* löschen, Fehler beheben, Tag neu setzen
