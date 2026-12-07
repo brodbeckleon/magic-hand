@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { TraceBuilder } from "../support/traces.ts";
 import { expect, test } from "./fixtures.ts";
-import { open, play, unlockDev, waitLive } from "./helpers.ts";
+import { open, play, unlockDev, updateSettings, waitLive } from "./helpers.ts";
 
 /** WCAG 2.1 AA; the live camera image itself is decorative. */
 async function audit(page: Page, what: string) {
@@ -27,6 +27,7 @@ test.describe("accessibility (axe, WCAG 2.1 AA)", () => {
 
   test("preferences, incl. developer section", async ({ page }) => {
     await unlockDev(page);
+    await updateSettings(page, { maxPeople: 4 }); // so the speaker options are shown and audited too
     await page.getByTestId("open-preferences").click();
     await page.getByTestId("pref-speaker").getByRole("radio", { name: "Automatic" }).click();
     await audit(page, "preferences");

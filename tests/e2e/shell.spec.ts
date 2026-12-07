@@ -206,6 +206,7 @@ test.describe("multiple presenters", () => {
   test("automatic mode switches between speaking person, most active person or both", async ({ page }) => {
     await open(page);
     await waitLive(page);
+    await updateSettings(page, { maxPeople: 4 }); // several presenters (the default is only me)
     await page.getByTestId("open-preferences").click();
     await expect(page.getByTestId("pref-signal")).toHaveCount(0);
     await page.getByTestId("pref-speaker").getByRole("radio", { name: "Automatisch" }).click();
@@ -332,14 +333,15 @@ test("'only with an open hand' (on by default): a fist changes nothing and is ex
   expect(await sentKeys(page)).toEqual(["next"]);
 });
 
-test("'only me' as the number of people hides the speaker selection", async ({ page }) => {
+test("'only me' (the default) hides the speaker selection; more people show it", async ({ page }) => {
   await open(page);
   await waitLive(page);
   await page.getByTestId("open-preferences").click();
-  await expect(page.getByTestId("pref-speaker")).toBeVisible();
-  await page.getByTestId("pref-max-people").getByRole("radio", { name: "Only me" }).click();
+  await expect(page.getByTestId("pref-max-people").getByRole("radio", { name: "Only me" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("pref-speaker")).toHaveCount(0);
   await expect(page.getByTestId("preferences")).toContainText("follows one person");
   await page.getByTestId("pref-max-people").getByRole("radio", { name: "3" }).click();
   await expect(page.getByTestId("pref-speaker")).toBeVisible();
+  await page.getByTestId("pref-max-people").getByRole("radio", { name: "Only me" }).click();
+  await expect(page.getByTestId("pref-speaker")).toHaveCount(0);
 });

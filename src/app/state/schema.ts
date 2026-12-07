@@ -4,7 +4,7 @@ import { z } from "zod";
 import { clampRect } from "../../core/zone/Zone.ts";
 import { DEFAULT_SWIPE_PARAMS, SWIPE_PARAM_RANGES, type SwipeParams } from "../../core/swipe/params.ts";
 
-export const SETTINGS_VERSION = 3;
+export const SETTINGS_VERSION = 4;
 
 const swipeShape = Object.fromEntries(
   (Object.keys(DEFAULT_SWIPE_PARAMS) as (keyof SwipeParams)[]).map((k) => [
@@ -64,7 +64,7 @@ export const settingsSchema = z.object({
    * How many people are looked for. Fewer is faster: the models stop searching once that many are
    * tracked. 1 = a single presenter, others in the picture are ignored.
    */
-  maxPeople: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).catch(4),
+  maxPeople: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).catch(1),
 
   speaker: z
     .object({
@@ -102,11 +102,13 @@ export const settingsSchema = z.object({
       syncedVideo: z.boolean().catch(true),
       /**
        * With one person in view, the hand model looks for one hand until the pose shows a second
-       * one raised (half the hand model's time; a second hand is found up to ~0.4 s later).
+       * one raised (half the hand model's time; a second hand is found up to ~0.4 s later). Off by
+       * default: tracking only from the last frame loses a fast hand far more often (at 15 fps 12
+       * of 30 frames of a swipe found instead of 30), which cut practice swipes in two.
        */
-      oneHand: z.boolean().catch(true),
+      oneHand: z.boolean().catch(false),
     })
-    .catch({ unlocked: false, dryRun: false, showEvents: true, smoothing: false, syncedVideo: true, oneHand: true }),
+    .catch({ unlocked: false, dryRun: false, showEvents: true, smoothing: false, syncedVideo: true, oneHand: false }),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -118,6 +120,8 @@ export const DEFAULT_SETTINGS: Settings = settingsSchema.parse({});
  * Presets get their new angle; custom (calibrated) values are left alone.
  * Version 3 turns on "only with an open hand": it was off by default before, so a stored `false`
  * is almost always the old default and not a choice.
+ * Version 4: "Detected people" defaults to 1 (only me), and the one-hand search is off. A stored 4
+ * and a stored `oneHand: true` are the old defaults, so they change once; 2 and 3 were chosen.
  */
 function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   let out = raw;
@@ -128,6 +132,10 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
     out = { ...out, version: 2 };
   }
   if (out.version === 2) out = { ...out, openHand: true, version: 3 };
+  if (out.version === 3) {
+    const dev = out.dev && typeof out.dev === "object" ? { ...(out.dev as Record<string, unknown>), oneHand: false } : out.dev;
+    out = { ...out, ...(out.maxPeople === 4 ? { maxPeople: 1 } : {}), ...(dev ? { dev } : {}), version: 4 };
+  }
   return out;
 }
 
