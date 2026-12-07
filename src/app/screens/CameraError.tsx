@@ -6,7 +6,7 @@ export function CameraError({ status, onRetry }: { status: Extract<EngineStatus,
   const { t } = useTranslation();
   const { error } = status;
   return (
-    <div className="center-card glass" role="alert" data-testid="camera-error">
+    <div className="center-card glass" role="alert" data-testid="camera-error" data-error={error}>
       <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden>
         <rect x="4" y="12" width="30" height="24" rx="5" fill="none" stroke="currentColor" strokeWidth="3" />
         <path d="M34 20 L44 14 V34 L34 28" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
