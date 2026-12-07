@@ -103,16 +103,37 @@ html[data-view="pill"] .stage { display: block; }
 }
 .pill[data-flash="next"], .pill[data-flash="prev"] { box-shadow: inset 0 0 0 2px var(--coral), 0 0 24px rgb(224 69 42 / 0.5); }
 .pill[data-flash="calibrated"] { box-shadow: inset 0 0 0 2px var(--green); }
-.pill-dot-wrap { flex: none; position: relative; display: grid; place-items: center; width: 20px; height: 20px; margin: 0 -4px; }
-.pill-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--grey); }
-.pill-ring { position: absolute; inset: -4px; width: 28px; height: 28px; overflow: visible; }
+/*
+ * The state at a glance: a coloured symbol with an icon (pause, hand, check, warning) and the label
+ * next to it, never colour alone. Contrast on the bar (also with a white slide behind it): teal ring
+ * 5.1:1, dark icons on grey / amber / green 7.8 / 11 / 11.8:1.
+ */
+.pill-badge {
+  flex: none; position: relative; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -6px;
+  border-radius: 50%; color: var(--bg); transition: background 150ms, box-shadow 150ms;
+}
+.pill-badge .badge-icon { grid-area: 1 / 1; }
+.pill-badge[data-state="paused"] { background: var(--grey); }
+.pill-badge[data-state="calibrating"], .pill-badge[data-state="warning"] { background: var(--amber); }
+.pill-badge[data-state="active"] { box-shadow: inset 0 0 0 2px var(--teal); color: var(--teal); }
+.pill-badge[data-state="active"][data-seen="true"] { background: var(--green); box-shadow: 0 0 10px rgb(140 220 150 / 0.6); color: var(--bg); }
+.pill-badge .when-hand, .pill-badge[data-seen="true"] .when-no-hand { display: none; }
+.pill-badge[data-seen="true"] .when-hand { display: block; }
+.pill-ring { position: absolute; inset: -4px; width: 36px; height: 36px; overflow: visible; }
 .pill-ring circle { stroke: var(--amber); stroke-width: 2.5; stroke-linecap: round; transition: stroke-dashoffset 120ms linear; }
 .pill[data-flash^="ignored"], .pill[data-flash="key_focus"], .pill[data-flash="key_failed"] { box-shadow: inset 0 0 0 2px var(--amber); }
-.pill-dot[data-state="active"] { background: var(--green); box-shadow: 0 0 10px var(--green); }
-.pill-dot[data-state="calibrating"] { background: var(--amber); }
-.pill-dot[data-state="active"][data-seen="false"] { background: var(--teal-deep); box-shadow: none; }
 .pill-text { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
-.pill-text strong { font-size: 14px; }
+.pill-text strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Not armed yet: the label says what to do, in the colour of its symbol. */
+.pill[data-state="calibrating"] .pill-label { color: var(--amber); }
+/* Keys would go to another app: a warning frame around the whole bar, and what to do about it. */
+.pill[data-state="warning"] { box-shadow: inset 0 0 0 2px var(--amber); }
+/* The app name is the point of the warning: the label may wrap to two lines, the advice is one. */
+.pill-warning strong {
+  color: var(--amber); white-space: normal; line-height: 1.2;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere;
+}
+.pill-todo { font-size: 12px; line-height: 1.2; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Up to two lines: the explanations say what to do, and get cut off on one line. */
 .pill-last {
   font-size: 12px; line-height: 1.2; color: var(--text-dim); overflow: hidden; min-height: 1.2em;
@@ -121,6 +142,11 @@ html[data-view="pill"] .stage { display: block; }
 .pill-thumb-slot { flex: none; width: 64px; height: 48px; }
 html[data-view="pill"] .pill-thumb-slot { width: 64px; }
 .pill .icon-btn { color: var(--text); flex: none; }
+/* Previous / next slide: the way to present without gestures, so they stand out from the window buttons. */
+.pill-slides { flex: none; display: flex; gap: 2px; }
+.pill .slide-btn { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
+.pill .slide-btn:hover { background: rgb(255 255 255 / 0.18); }
+.pill .slide-btn:active { background: rgb(255 255 255 / 0.26); }
 .pill-actions { flex: none; display: flex; gap: 2px; }
 
 /* ---------- Preferences ---------- */
@@ -212,7 +238,6 @@ html[data-view="pill"] .pill-thumb-slot { width: 64px; }
 .try-fb.ok { color: var(--green); }
 .try-fb.warn { color: var(--amber); }
 .pill[data-focus="other"] { box-shadow: inset 0 0 0 2px var(--amber); }
-.pill-warn { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .preview-notice {
   max-width: min(380px, calc(100vw - 344px)); z-index: 5;
@@ -235,6 +260,7 @@ html[data-view="pill"][data-pill-camera="large"] .view-pill .person-layer { disp
 html[data-view="pill"][data-pill-camera="large"] .pill { top: auto; height: 64px; background: transparent; box-shadow: none; }
 html[data-view="pill"][data-pill-camera="large"] .pill[data-flash="next"],
 html[data-view="pill"][data-pill-camera="large"] .pill[data-flash="prev"] { box-shadow: inset 0 0 0 2px var(--coral); border-radius: 0 0 22px 22px; }
+html[data-view="pill"][data-pill-camera="large"] .pill[data-state="warning"] { box-shadow: inset 0 0 0 2px var(--amber); border-radius: 0 0 22px 22px; }
 html[data-view="pill"][data-pill-camera="off"] .view-pill .frame { opacity: 0.01; width: 2px; height: 2px; }
 .pill-camera-drag { position: absolute; left: 8px; right: 8px; top: 8px; bottom: 72px; z-index: 3; cursor: grab; }
 

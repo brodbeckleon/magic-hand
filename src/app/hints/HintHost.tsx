@@ -72,7 +72,8 @@ export function HintHost() {
         if (useUi.getState().view === "main") show("focus");
         return;
       }
-      if (e.kind !== "next" && e.kind !== "prev") return;
+      // Slide buttons hand the focus back themselves and are not swipes.
+      if ((e.kind !== "next" && e.kind !== "prev") || e.manual) return;
       triggers++;
       // A swipe while our own window had the focus: no key was sent (see Engine.handle).
       if (document.hasFocus() && useUi.getState().view === "main") show("focus");

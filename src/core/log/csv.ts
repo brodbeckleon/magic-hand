@@ -25,8 +25,12 @@ export type LogEvent =
   | "ignored_closed"
   | "ignored_weak"
   | "ignored_other_hand"
+  /** A swipe before gestures were armed: explained, nothing sent. */
+  | "ignored_uncalibrated"
   /** A swipe while Magic Hand itself had the focus: no key was sent. */
   | "nicht_gesendet_fokus"
+  /** A slide key sent with a button (presenting bar, tray menu), not a gesture. */
+  | "manuell"
   | "verpasst"
   | "fehlausloesung"
   | "pause"

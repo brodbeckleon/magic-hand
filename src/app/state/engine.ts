@@ -14,7 +14,7 @@ export type EngineStatus =
 
 export type UiEventKind =
   | "calibrated" | "next" | "prev" | "ignored_dir" | "ignored_return" | "ignored_windup" | "ignored_not_speaker" | "ignored_closed"
-  | "ignored_weak" | "ignored_other_hand" | "speaker" | "missed" | "false"
+  | "ignored_weak" | "ignored_other_hand" | "ignored_uncalibrated" | "speaker" | "missed" | "false"
   /** A swipe while Magic Hand itself had the focus: the key was not sent (it would land in our UI). */
   | "key_focus"
   /** Sending the key failed (e.g. no Accessibility permission): the slide did not change. */
@@ -35,6 +35,8 @@ export interface UiEvent {
   slot?: number | null;
   /** Hand concerned (ignored movements): where the overlay explains it. */
   side?: Side;
+  /** A slide change made with a button (bar, tray menu), not a swipe. */
+  manual?: boolean;
 }
 
 interface EngineStore {

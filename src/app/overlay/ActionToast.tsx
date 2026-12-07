@@ -7,7 +7,11 @@ import type { UiEvent } from "../state/engine.ts";
 import { eventText } from "../state/eventText.ts";
 
 /** How often each explanation is shown before the user is assumed to know it. */
-const MAX_SHOWS: Partial<Record<UiEvent["kind"], number>> = { ignored_dir: 5, ignored_closed: 5, ignored_return: 3, ignored_not_speaker: 5, speaker: Infinity, key_failed: Infinity };
+const MAX_SHOWS: Partial<Record<UiEvent["kind"], number>> = {
+  ignored_dir: 5, ignored_closed: 5, ignored_return: 3, ignored_not_speaker: 5, speaker: Infinity, key_failed: Infinity,
+  // Swiping before arming says how to arm, every time: in a live demo this is the likely slip.
+  ignored_uncalibrated: Infinity,
+};
 
 /**
  * Explains why a movement did not change the slide, a few times only (guided, not nagging).

@@ -17,6 +17,7 @@ const REASONS: Partial<Record<UiEventKind, string>> = {
   ignored_windup: "still",
   ignored_not_speaker: "turn",
   ignored_other_hand: "otherHand",
+  ignored_uncalibrated: "notArmed",
 };
 
 /** Text of a label chip; the chip's width follows the text (measured only when the text changes). */

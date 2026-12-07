@@ -97,7 +97,8 @@ try {
   check("accessibility_status", ax.ok === "not-needed", JSON.stringify(ax));
   const front = await invoke("frontmost_app");
   check("frontmost_app answers", "ok" in front, JSON.stringify(front));
-  check("update_tray", "ok" in (await invoke("update_tray", { labels: { pause: "P", show: "S", toggle: "H", recalibrate: "R", quit: "Q", tooltip: "T" } })));
+  check("update_tray", "ok" in (await invoke("update_tray", { labels: { prev: "<", next: ">", pause: "P", show: "S", toggle: "H", recalibrate: "R", quit: "Q", tooltip: "T" } })));
+  check("update_tray without the slide items (older frontend)", "ok" in (await invoke("update_tray", { labels: { pause: "P", show: "S", toggle: "H", recalibrate: "R", quit: "Q", tooltip: "T" } })));
   check("update_tray without the bar toggle (not presenting)", "ok" in (await invoke("update_tray", { labels: { pause: "P", show: "S", recalibrate: "R", quit: "Q", tooltip: "T" } })));
   const sc = await invoke("set_pause_shortcut", { accelerator: "CmdOrCtrl+Alt+P" });
   check("set_pause_shortcut", "ok" in sc || /already|register/i.test(sc.err ?? ""), JSON.stringify(sc));
@@ -114,18 +115,29 @@ try {
   await invoke("send_key", { command: "prev", mapping: "page" });
   await sleep(500);
   check("page mapping sends PageUp", (await exec<string[]>("return window.__keys")).includes("PageUp"));
+  // Presenting without gestures, without a camera (CI has none): the tray's "Next slide" /
+  // "Previous slide" entries, emitted the way tray.rs does (tray-action), go through the frontend
+  // (Engine.slideKey -> send_key, keyMapping "arrows") and arrive as real keystrokes.
+  for (const [action, key] of [["next", "ArrowRight"], ["prev", "ArrowLeft"]] as const) {
+    await exec("window.__keys = []; document.body.focus()");
+    const emitted = await invoke("plugin:event|emit", { event: "tray-action", payload: action });
+    await sleep(800);
+    const got = await exec<string[]>("return window.__keys");
+    check(`tray "${action}" sends a real key through the frontend (${key})`, "ok" in emitted && got.includes(key), `${JSON.stringify(emitted)} keys=${JSON.stringify(got)}`);
+  }
 
   // Pill: the same window shrinks to a small always-on-top bar and comes back.
   const before = await wd<Rect>("GET", S("/window/rect"));
-  check("set_pill_mode(true)", "ok" in (await invoke("set_pill_mode", { pill: true, width: 364, height: 64 })));
+  // Sizes from pillSize(): the bar without camera (with the slide buttons), and the large camera (4:3).
+  check("set_pill_mode(true)", "ok" in (await invoke("set_pill_mode", { pill: true, width: 454, height: 64 })));
   await sleep(800);
   const pill = await wd<Rect>("GET", S("/window/rect"));
-  check("window is pill-sized", Math.abs(pill.width - 364) < 40 && Math.abs(pill.height - 64) < 40, JSON.stringify(pill));
+  check("window is pill-sized", Math.abs(pill.width - 454) < 40 && Math.abs(pill.height - 64) < 40, JSON.stringify(pill));
   // Large floating camera (pillSize("large") for a 4:3 camera).
-  await invoke("set_pill_mode", { pill: true, width: 380, height: 353 });
+  await invoke("set_pill_mode", { pill: true, width: 450, height: 406 });
   await sleep(800);
   const large = await wd<Rect>("GET", S("/window/rect"));
-  check("window resizes to the large floating camera", Math.abs(large.width - 380) < 40 && Math.abs(large.height - 353) < 40, JSON.stringify(large));
+  check("window resizes to the large floating camera", Math.abs(large.width - 450) < 40 && Math.abs(large.height - 406) < 40, JSON.stringify(large));
   // Hidden bar: same window, same place, click-through, and the page keeps running (a hidden
   // window would stop the camera loop).
   const shown = await wd<Rect>("GET", S("/window/rect"));
@@ -143,6 +155,26 @@ try {
   const after = await wd<Rect>("GET", S("/window/rect"));
   check("window size restored", Math.abs(after.width - before.width) < 40 && Math.abs(after.height - before.height) < 40, `${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
 
+  // Presenting without gestures: the bar's "Next slide" button sends a real keystroke (Linux has no
+  // frontmost app to ask, so the key goes straight to the focused window, like send_key above).
+  const present = await find("[data-testid=present]", 5000);
+  if (present) {
+    await wd("POST", S(`/element/${present}/click`), {});
+    const nextBtn = await find("[data-testid=pill-next]");
+    check("presenting bar has the slide buttons", !!nextBtn && !!(await find("[data-testid=pill-prev]", 1000)));
+    if (nextBtn) {
+      await exec("window.__keys = []");
+      await wd("POST", S(`/element/${nextBtn}/click`), {});
+      await sleep(800);
+      const k = await exec<string[]>("return window.__keys");
+      check("the bar's Next slide button sends a real key (ArrowRight)", k.includes("ArrowRight"), `keys=${JSON.stringify(k)}`);
+    }
+    const expand = await find("[data-testid=pill-expand]", 2000);
+    if (expand) await wd("POST", S(`/element/${expand}/click`), {});
+    await sleep(800);
+  } else {
+    check("Present button (camera error screen has none)", true, "skipped: no Present button");
+  }
   // UI renders with the strict CSP (scripts, styles, worker) and the camera state is handled.
   const status = await find("[data-testid=status], [data-testid=camera-error], .loading-chip", 30000);
   check("camera state shown (live or a helpful error)", !!status);

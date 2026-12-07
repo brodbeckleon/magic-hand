@@ -26,7 +26,8 @@ export function ArrowFlash() {
     };
   }, [engine]);
 
-  const dir = flash?.swipe === "left" ? -1 : 1;
+  // A slide button has no hand to follow: next points right, previous left.
+  const dir = flash?.swipe ? (flash.swipe === "left" ? -1 : 1) : flash?.kind === "prev" ? -1 : 1;
   return (
     <div className="arrow-flash" aria-live="polite">
       <AnimatePresence>

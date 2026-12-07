@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { classifyFocus, type FrontApp } from "../../core/focus/classify.ts";
 import { useTranslation } from "react-i18next";
 import { platform } from "../../platform/index.ts";
-import type { PipelineSnapshot } from "../../core/pipeline/GesturePipeline.ts";
 import { RecBadge } from "../debug/DevPanel.tsx";
 import { Icon } from "../design/Icon.tsx";
 import { useEngineInstance } from "../engine/context.ts";
@@ -10,6 +9,7 @@ import { useEngine } from "../state/engine.ts";
 import { eventText } from "../state/eventText.ts";
 import { useSettings } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
+import { liveStatus, PILL_LABEL, pillState } from "./pillStatus.ts";
 
 /**
  * The window while presenting: an always-on-top bar with the state and the last action, and the
@@ -25,9 +25,10 @@ export function Pill() {
   const setPillHidden = useUi((s) => s.setPillHidden);
   const hidden = useUi((s) => s.pillHidden);
   const camera = useSettings((s) => s.pill.camera);
+  const keyMapping = useSettings((s) => s.keyMapping);
   const last = useRef<HTMLSpanElement>(null);
   const pill = useRef<HTMLDivElement>(null);
-  const handDot = useRef<HTMLSpanElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
   const ring = useRef<SVGCircleElement>(null);
   const [focus, setFocus] = useState<FrontApp | null>(null);
 
@@ -60,7 +61,8 @@ export function Pill() {
     };
     const offEvents = engine.events.subscribe((e) => {
       if (!pill.current) return;
-      const arrow = e.kind === "next" || e.kind === "prev" ? `${e.swipe === "left" ? "←" : "→"} ` : "";
+      // The arrow shows which way the hand moved; a slide button has none.
+      const arrow = (e.kind === "next" || e.kind === "prev") && e.swipe ? `${e.swipe === "left" ? "←" : "→"} ` : "";
       show(arrow + eventText(t, "pill.event", e));
       eventUntil = performance.now() + EVENT_SHOW_MS;
       pill.current.dataset.flash = e.kind;
@@ -69,11 +71,12 @@ export function Pill() {
       timer = window.setTimeout(() => {
         if (pill.current) delete pill.current.dataset.flash;
       }, 900);
-      // Back to the live status even if no frame comes (paused: the line stays empty).
-      back = window.setTimeout(() => !useEngine.getState().paused && show(statusText), EVENT_SHOW_MS);
+      // Back to the live status even if no frame comes (paused: what still works).
+      back = window.setTimeout(() => show(useEngine.getState().paused ? t("pill.pausedHint") : statusText), EVENT_SHOW_MS);
     });
     const offFrames = engine.frames.subscribe((s) => {
-      if (handDot.current) handDot.current.dataset.seen = String(s.hands.length > 0);
+      const seen = String(s.hands.length > 0);
+      if (badge.current && badge.current.dataset.seen !== seen) badge.current.dataset.seen = seen;
       const status = liveStatus(s);
       updateRing(ring.current, status.claim);
       if (status.key !== statusKey) {
@@ -90,11 +93,12 @@ export function Pill() {
     };
   }, [engine, t]);
 
-  // Paused: the camera is off, so the last status would be stale.
+  // Paused: the camera is off, so the last status would be stale; say what still works instead.
   useEffect(() => {
-    if (paused && last.current) last.current.textContent = "";
+    if (paused && last.current) last.current.textContent = t("pill.pausedHint");
+    if (paused && badge.current) badge.current.dataset.seen = "false";
     updateRing(ring.current, 0);
-  }, [paused]);
+  }, [paused, t]);
 
   useYieldFocusAfterDrag();
 
@@ -110,32 +114,53 @@ export function Pill() {
     void platform.quitApp();
   };
 
-  const state = paused ? "paused" : calibrated ? "active" : "calibrating";
+  const state = pillState({ paused, calibrated, focus: focusKind });
   return (
     <>
     {camera === "large" && <div className="pill-camera-drag" data-tauri-drag-region data-testid="pill-camera" />}
     <div ref={pill} className="pill glass" data-testid="pill" data-state={state} data-focus={focusKind} data-tauri-drag-region>
-      <span className="pill-dot-wrap" data-tauri-drag-region>
+      {/* The state at a glance: a coloured symbol with an icon, and the label next to it (never
+          colour alone). The icon for "hand seen" is switched per frame (data-seen), without React. */}
+      <span ref={badge} className="pill-badge" data-state={state} data-seen="false" data-testid="pill-badge" aria-hidden data-tauri-drag-region>
         {/* Fills while someone holds up an open palm to take over (several people in view). */}
         <svg className="pill-ring" viewBox="0 0 24 24" aria-hidden data-testid="pill-takeover" data-progress="0" visibility="hidden">
           <circle ref={ring} cx="12" cy="12" r="10" fill="none" pathLength={100} strokeDasharray="100" strokeDashoffset="100" transform="rotate(-90 12 12)" />
         </svg>
-        <span ref={handDot} className="pill-dot" data-state={state} data-seen="false" data-tauri-drag-region />
-      </span>
-      <div className="pill-text" data-tauri-drag-region>
-        <strong data-tauri-drag-region>
-          {paused ? t("pill.paused") : calibrated ? t("pill.ready") : t("pill.waiting")}
-        </strong>
-        {focusKind === "other" ? (
-          <span className="pill-warn" data-testid="pill-focus-warning" title={t("pill.focusOtherHint")}>
-            <Icon name="warning" size={13} /> {t("pill.focusOther", { app: focus!.name })}
-          </span>
-        ) : (
-          <span ref={last} className="pill-last" data-testid="pill-status" aria-live="polite" data-tauri-drag-region />
+        {state === "warning" && <Icon name="warning" size={16} className="badge-icon" />}
+        {state === "paused" && <Icon name="pause" size={16} className="badge-icon" />}
+        {state === "calibrating" && <Icon name="hand" size={15} className="badge-icon" />}
+        {state === "active" && (
+          <>
+            <Icon name="check" size={16} className="badge-icon when-no-hand" />
+            <Icon name="hand" size={15} className="badge-icon when-hand" />
+          </>
         )}
-      </div>
+      </span>
+      {state === "warning" ? (
+        // The keys would go to another app: neither swipes nor the slide buttons reach the slides.
+        <div className="pill-text pill-warning" role="alert" data-testid="pill-focus-warning" data-tauri-drag-region>
+          <strong data-tauri-drag-region>{t("pill.focusOther", { app: focus!.name })}</strong>
+          <span className="pill-todo" data-tauri-drag-region>{t("pill.focusOtherHint")}</span>
+        </div>
+      ) : (
+        <div className="pill-text" data-tauri-drag-region>
+          <strong className="pill-label" data-testid="pill-state" aria-live="polite" data-tauri-drag-region>{t(PILL_LABEL[state])}</strong>
+          <span ref={last} className="pill-last" data-testid="pill-status" aria-live="polite" data-tauri-drag-region />
+        </div>
+      )}
       <RecBadge />
       {!platform.native && <span className="pill-preview" title={t("main.browserPreview")}>{t("main.preview")}</span>}
+      {/* Presenting without gestures: the same keys as a swipe, also paused or before arming. */}
+      <div className="pill-slides" role="group" aria-label={t("pill.slides")}>
+        {(["prev", "next"] as const).map((c) => (
+          <button key={c} className="icon-btn slide-btn" data-testid={`pill-${c}`}
+            aria-label={t(c === "prev" ? "pill.prevSlide" : "pill.nextSlide")}
+            title={t(c === "prev" ? "pill.prevSlideHint" : "pill.nextSlideHint", { key: t(`keys.${keyMapping}.${c}`) })}
+            onClick={() => void engine.slideKey(c, "bar")}>
+            <Icon name={c === "prev" ? "arrowLeft" : "arrowRight"} />
+          </button>
+        ))}
+      </div>
       {camera === "small" && <div className="pill-thumb-slot" data-tauri-drag-region />}
       <div className="pill-actions">
         <button
@@ -204,25 +229,6 @@ function useYieldFocusAfterDrag() {
 /** How long an event replaces the live status in the bar. */
 const EVENT_SHOW_MS = 1500;
 
-/**
- * The live status line: who controls the slides with several people in view (or the progress of
- * someone taking over), otherwise whether a hand is seen. `key` changes only when the text does.
- */
-export function liveStatus(s: PipelineSnapshot): { key: string; text: string; args?: Record<string, unknown>; claim: number } {
-  const confirmed = s.persons.filter((p) => p.confirmed);
-  if (confirmed.length >= 2) {
-    // The speaker holding a hand still is not taking over (it is the same sign).
-    const claim = Math.max(0, ...confirmed.filter((p) => !p.active).map((p) => p.claim));
-    if (claim > 0.05) {
-      const p = Math.round(claim * 10) * 10; // steps of 10 %: the text does not flicker every frame
-      return { key: `t${p}`, text: "pill.takeover", args: { p }, claim };
-    }
-    const slot = confirmed.find((p) => p.active)?.slot;
-    return slot ? { key: `c${slot}`, text: "pill.status.controls", args: { n: slot }, claim: 0 } : { key: "x", text: "pill.status.nobody", claim: 0 };
-  }
-  return s.hands.length ? { key: "h", text: "pill.status.handSeen", claim: 0 } : { key: "0", text: "pill.status.noHand", claim: 0 };
-}
-
 function updateRing(circle: SVGCircleElement | null, claim: number): void {
   const svg = circle?.ownerSVGElement;
   if (!circle || !svg) return;
@@ -238,15 +244,17 @@ function updateRing(circle: SVGCircleElement | null, claim: number): void {
 export type PillCamera = "off" | "small" | "large";
 
 const BAR_H = 64;
-const LARGE_W = 380;
+const LARGE_W = 450;
 const GAP = 8;
 
 /**
  * Window size in logical pixels while presenting; the large camera keeps the camera's aspect ratio.
- * The widths leave the status text about as much room as before the Hide and Quit buttons.
+ * The slide buttons (2 × 34 px and a 10 px gap) and the larger state symbol (+10 px) made the bar
+ * 90 px wider, so the status text keeps about as much room as before them (and before the Hide and
+ * Quit buttons). The large camera grew by 70 px only: its bar was the roomiest.
  */
 export function pillSize(camera: PillCamera, aspect = 4 / 3): { width: number; height: number } {
-  if (camera === "off") return { width: 364, height: BAR_H };
-  if (camera === "small") return { width: 448, height: BAR_H };
+  if (camera === "off") return { width: 454, height: BAR_H };
+  if (camera === "small") return { width: 538, height: BAR_H };
   return { width: LARGE_W, height: Math.round((LARGE_W - 2 * GAP) / aspect) + 2 * GAP + BAR_H };
 }

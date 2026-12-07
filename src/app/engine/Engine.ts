@@ -23,6 +23,8 @@ import { useSettings, type Settings } from "../state/settings.ts";
 import { playCue } from "../sound.ts";
 import { overlayVisibleNow } from "../overlay/svg.ts";
 import { FrameBus } from "./FrameBus.ts";
+import { sendSlideKey } from "./slideKeys.ts";
+import type { Command } from "../../core/types.ts";
 
 const clock = () => new Date().toLocaleTimeString("de-CH", { hour12: false });
 
@@ -594,6 +596,39 @@ export class Engine {
       this.emit("key_failed", { ...who, swipe: e.swipe });
       this.addLog({ ereignis: "taste_fehlgeschlagen", richtung: e.command, wischrichtung, hand: e.side, person: e.person || undefined });
     });
+  }
+
+  /**
+   * Previous / next slide with a button (presenting bar, tray menu): the way to present without
+   * gestures. Works while paused and before calibration (no camera needed), sends the same keys as
+   * a swipe (keyMapping), and hands the focus back to the presentation first if needed.
+   */
+  async slideKey(command: Command, source: "bar" | "tray"): Promise<void> {
+    const { dev, keyMapping, sound } = useSettings.getState();
+    const deps = {
+      native: platform.native,
+      frontmostApp: () => platform.frontmostApp(),
+      yieldFocus: () => platform.yieldFocus(),
+      // Dry run: everything as usual, only no key leaves the app.
+      sendKey: dev.dryRun ? async () => undefined : (c: Command, m: typeof keyMapping) => platform.sendKey(c, m),
+      sleep: (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms)),
+    };
+    try {
+      if ((await sendSlideKey(command, keyMapping, deps)) === "focus") {
+        this.emit("key_focus", { manual: true });
+        this.addLog({ ereignis: "nicht_gesendet_fokus", richtung: command });
+        return;
+      }
+    } catch (err) {
+      // E.g. no Accessibility permission on macOS.
+      console.error(`send_key (${source}) failed`, err);
+      this.emit("key_failed", { manual: true });
+      this.addLog({ ereignis: "taste_fehlgeschlagen", richtung: command });
+      return;
+    }
+    if (sound) playCue(command);
+    this.emit(command, { manual: true });
+    this.addLog({ ereignis: "manuell", richtung: command });
   }
 
   private emit(kind: UiEventKind, extra: Partial<UiEvent> = {}): void {

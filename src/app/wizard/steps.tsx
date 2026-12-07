@@ -14,13 +14,9 @@ import { DirectionIllustration, HoldStillDemo, SwipeDemo } from "../screens/illu
 import { useSettings } from "../state/settings.ts";
 import { useUi } from "../state/ui.ts";
 import { SilhouetteGuide, ZoneEditor } from "./guides.tsx";
-import { CheckRow, StepFrame, type Action } from "./StepFrame.tsx";
+import { CheckRow, StepFrame, type Action, type StepNav } from "./StepFrame.tsx";
 
-export interface StepNav {
-  next: () => void;
-  back?: () => void;
-  finish: () => void;
-}
+export type { StepNav };
 
 /** Movements of the hand that is currently in view, segmented into swipes. */
 function useMovements(onMovement: (m: Movement) => void): void {
@@ -64,7 +60,7 @@ function AutoNextNote() {
 export function WelcomeStep({ nav, onSkipAll }: { nav: StepNav; onSkipAll: () => void }) {
   const { t } = useTranslation();
   return (
-    <StepFrame title={t("wizard.welcome.title")} primary={{ label: t("wizard.welcome.start"), onClick: nav.next }}
+    <StepFrame nav={nav} title={t("wizard.welcome.title")} primary={{ label: t("wizard.welcome.start"), onClick: nav.next }}
       secondary={{ label: t("wizard.welcome.skip"), onClick: onSkipAll, testId: "wizard-skip-all" }}>
       <p className="lead">{t("wizard.welcome.lead")}</p>
       <ul className="welcome-points">
@@ -92,7 +88,7 @@ export function DirectionStep({ nav }: { nav: StepNav }) {
   });
   const choice = reverse ? "right" : "left";
   return (
-    <StepFrame title={t("wizard.direction.title")} onBack={nav.back} primary={{ label: t("common.next"), onClick: nav.next }}>
+    <StepFrame nav={nav} title={t("wizard.direction.title")} onBack={nav.back} primary={{ label: t("common.next"), onClick: nav.next }}>
       <p>{t("wizard.direction.lead")}</p>
       <div className="direction-cards" role="radiogroup" aria-label={t("wizard.direction.title")}>
         {(["left", "right"] as const).map((d) => (
@@ -150,7 +146,7 @@ export function FramingStep({ nav }: { nav: StepNav }) {
   // The hand is up in front of the camera, not on the mouse: continue by itself once all is well.
   useAutoNext(allOk, nav.next, FRAMING_HOLD_MS);
   return (
-    <StepFrame title={t("wizard.framing.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t("wizard.framing.title")} onBack={nav.back}
       primary={{ label: allOk ? t("common.next") : t("wizard.continueAnyway"), onClick: nav.next }}>
       <SilhouetteGuide ok={allOk} />
       <p>{t("wizard.framing.lead")}</p>
@@ -214,7 +210,7 @@ export function ZoneStep({ nav }: { nav: StepNav }) {
   };
   if (phase === "observing") {
     return (
-      <StepFrame title={t("wizard.zone.title")} onBack={nav.back} secondary={{ label: t("common.skip"), onClick: nav.next }}>
+      <StepFrame nav={nav} title={t("wizard.zone.title")} onBack={nav.back} secondary={{ label: t("common.skip"), onClick: nav.next }}>
         <p>{t("wizard.zone.observing")}</p>
         <div className="progress"><div style={{ width: `${progress * 100}%` }} /></div>
         <p className="dim small"><Icon name="info" size={14} /> {t("wizard.zone.fullFrameNote")}</p>
@@ -222,7 +218,7 @@ export function ZoneStep({ nav }: { nav: StepNav }) {
     );
   }
   return (
-    <StepFrame title={t("wizard.zone.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t("wizard.zone.title")} onBack={nav.back}
       primary={{ label: t("wizard.zone.confirm"), onClick: confirm, testId: "zone-confirm" }}
       secondary={{ label: t("wizard.zone.again"), onClick: () => { setPhase("observing"); setRun((r) => r + 1); } }}>
       {zone && <ZoneEditor zone={zone} onChange={setZone} />}
@@ -243,36 +239,63 @@ export function ZoneStep({ nav }: { nav: StepNav }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+/** After arming, the confirmation stays this long before the next step, so it can be read. */
+export const ARM_CONFIRM_MS = 1800;
+
 export function ArmStep({ nav, autoNext = true }: { nav: StepNav; autoNext?: boolean }) {
   const { t } = useTranslation();
   const engine = useEngineInstance();
   const [calibrated, setCalibrated] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [early, setEarly] = useState(false);
   // Start from scratch and wait for this hold, not an earlier calibration.
   useEffect(() => {
     engine.recalibrate();
-    return engine.events.subscribe((e) => e.kind === "calibrated" && setCalibrated(true));
+    return engine.events.subscribe((e) => {
+      if (e.kind === "calibrated") setCalibrated(true);
+      // Swiped instead of holding still: say so, the step is about exactly this.
+      if (e.kind === "ignored_uncalibrated") setEarly(true);
+    });
   }, [engine]);
+  // How far the hold is (steps of 10 %, so this does not render on every frame). Only from frames
+  // that are not armed: the snapshot replayed on subscribing may be from before the reset above.
+  useEffect(() => engine.frames.subscribe((s) => !s.calibrated && setProgress(Math.round(s.calibProgress * 10) / 10)), [engine]);
   useEffect(() => {
     if (!calibrated || !autoNext) return;
-    const id = window.setTimeout(nav.next, 900);
+    const id = window.setTimeout(nav.next, ARM_CONFIRM_MS);
     return () => window.clearTimeout(id);
   }, [calibrated, autoNext, nav.next]);
+  const pct = Math.round(progress * 100);
   return (
-    <StepFrame title={t("wizard.arm.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t("wizard.arm.title")} onBack={nav.back}
       primary={{ label: calibrated ? t("common.next") : t("common.skip"), onClick: nav.next }}>
       <div className="arm-visual">
         <HoldStillDemo />
-        <AnimatePresence mode="wait">
-          {calibrated ? (
-            <motion.p key="ok" className="ok-note" initial={{ opacity: 0 }} animate={{ opacity: 1 }} data-testid="arm-done">
-              <Icon name="check" size={18} /> {t("wizard.arm.done")}
-            </motion.p>
-          ) : (
-            <motion.p key="wait" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{t("wizard.arm.lead")}</motion.p>
-          )}
-        </AnimatePresence>
+        <p>{t("wizard.arm.lead")}</p>
       </div>
-      <p className="dim small">{t("wizard.arm.why")}</p>
+      {/* Gestures off until the hold is done, then an unmistakable confirmation. */}
+      <AnimatePresence mode="wait">
+        {calibrated ? (
+          <motion.div key="on" className="arm-state" data-state="on" role="status" data-testid="arm-done"
+            initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
+            <span className="arm-state-icon"><Icon name="check" size={22} /></span>
+            <div><strong>{t("wizard.arm.done")}</strong><small>{t("wizard.arm.onDetail")}</small></div>
+          </motion.div>
+        ) : (
+          <motion.div key="off" className="arm-state" data-state="off" role="status" data-testid="arm-off"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <span className="arm-state-icon"><Icon name="hand" size={18} /></span>
+            <div>
+              <strong>{t("wizard.arm.off")}</strong>
+              <div className="progress" role="progressbar" aria-label={t("wizard.arm.title")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                <div style={{ width: `${pct}%` }} />
+              </div>
+              <small>{t("wizard.arm.progress", { p: pct })}</small>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {early && !calibrated && <p className="warn-note" data-testid="arm-early"><Icon name="info" size={16} /> {t("wizard.arm.early")}</p>}
     </StepFrame>
   );
 }
@@ -306,7 +329,7 @@ export function PracticeStep({ nav, onDone }: { nav: StepNav; onDone: (m: Moveme
   // The hands are busy swiping: once both sides are done, go on without the mouse.
   useAutoNext(done, finish);
   return (
-    <StepFrame title={t("wizard.practice.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t("wizard.practice.title")} onBack={nav.back}
       primary={{ label: done ? t("common.next") : t("common.skip"), onClick: finish, disabled: false }}>
       <p>{t("wizard.practice.lead", { n: PRACTICE_PER_SIDE })}</p>
       <div className="practice-targets" data-testid="practice">
@@ -348,7 +371,7 @@ export function SummaryStep({ nav, moves }: { nav: StepNav; moves: Movement[] })
   ];
   const keep: Action = { label: t("wizard.summary.keep"), onClick: nav.finish, testId: "summary-keep" };
   return (
-    <StepFrame title={t("wizard.summary.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t("wizard.summary.title")} onBack={nav.back}
       primary={usable ? { label: t("wizard.summary.use"), onClick: () => { updateSwipe(result.params); nav.finish(); }, testId: "summary-use" } : { ...keep, label: t("common.done") }}
       secondary={usable ? keep : undefined}>
       {usable ? (
@@ -379,7 +402,7 @@ export function DoneStep({ nav, onPresent }: { nav: StepNav; onPresent: () => vo
   const { t } = useTranslation();
   const reverse = useSettings((s) => s.reverse);
   return (
-    <StepFrame title={t("wizard.done.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t("wizard.done.title")} onBack={nav.back}
       primary={{ label: t("main.present"), onClick: onPresent, testId: "done-present" }}
       secondary={{ label: t("wizard.done.stay"), onClick: nav.finish, testId: "done-stay" }}>
       <SwipeDemo next={reverse ? "right" : "left"} />

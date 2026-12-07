@@ -42,7 +42,10 @@ export function Wizard({ kind }: { kind: WizardKind }) {
     next: () => (index + 1 < steps.length ? (setDir(1), setIndex(index + 1)) : finish()),
     back: index > 0 ? () => (setDir(-1), setIndex(index - 1)) : undefined,
     finish,
-  }), [index, steps.length, finish]);
+    step: steps[index]!,
+    upcoming: steps[index + 1] ?? null,
+    kind,
+  }), [index, steps, finish, kind]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && finish();

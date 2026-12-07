@@ -83,3 +83,27 @@
 /* With the wizard open, feedback stays centred in the visible part of the camera. */
 .in-wizard .frame { margin-right: 0; }
 @media (prefers-reduced-motion: reduce) { .silhouette, .spinner { animation: none; } }
+
+/* Why this step, and what comes next: one sentence each (M3 evaluation). */
+.step-about {
+  display: grid; gap: 4px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-s);
+  background: rgb(255 255 255 / 0.06); border-left: 3px solid var(--teal); font-size: 13px; line-height: 1.45;
+}
+.step-about p { margin: 0; }
+.step-about strong { font-weight: 650; margin-right: 4px; }
+
+/* Arming: "gestures off" until the hold is done, then an unmistakable confirmation. Icon and text,
+   not only colour. */
+.arm-state { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radius-m); border: 1px solid; }
+.arm-state > div { flex: 1; min-width: 0; }
+.arm-state[data-state="off"] { border-color: rgb(255 181 71 / 0.55); background: rgb(255 181 71 / 0.08); }
+.arm-state[data-state="on"] { border-color: var(--green); background: rgb(140 220 150 / 0.12); }
+.arm-state-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--bg); }
+.arm-state[data-state="off"] .arm-state-icon { background: var(--amber); }
+.arm-state[data-state="on"] .arm-state-icon { background: var(--green); }
+.arm-state strong { display: block; font-size: 15px; }
+.arm-state[data-state="on"] strong { color: var(--green); font-size: 17px; }
+.arm-state small { display: block; color: var(--text-dim); font-size: 12.5px; margin-top: 4px; }
+.arm-state .progress { margin-top: 8px; }
+.arm-state[data-state="off"] .progress > div { background: var(--amber); }
+.warn-note { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--amber); font-size: 13.5px; }

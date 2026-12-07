@@ -37,7 +37,8 @@
     "speaker": "Am Wort: Person {{n}}",
     "speaker_none": "Niemand hat das Wort",
     "key_focus": "Nicht gesendet: Magic Hand hatte den Fokus",
-    "key_failed": "Taste konnte nicht gesendet werden"
+    "key_failed": "Taste konnte nicht gesendet werden",
+    "ignored_uncalibrated": "Ignoriert: Gesten noch nicht aktiv"
   },
   "flash": {
     "next": "Nächste Folie",
@@ -114,13 +115,15 @@
     "paused": "Pausiert",
     "noHand": "Keine Hand",
     "focusOther": "Tasten gehen an: {{app}}",
-    "focusOtherHint": "Klicke in deine Präsentation, damit die Folien wechseln.",
+    "focusOtherHint": "Klicke in deine Präsentation.",
     "status": {
       "noHand": "Keine Hand im Bild",
       "handSeen": "Hand erkannt",
       "controls": "Person {{n}} wechselt die Folien",
       "nobody": "Niemand hat das Wort – wischen zum Übernehmen",
-      "takingOver": "Übernehmen …"
+      "takingOver": "Übernehmen …",
+      "notActive": "Gesten sind noch nicht aktiv",
+      "holdStill": "Hand erkannt: kurz ruhig halten"
     },
     "event": {
       "calibrated": "Gesten aktiv",
@@ -138,9 +141,16 @@
       "key_focus": "Nicht gesendet: in die Präsentation klicken",
       "key_failed": "Taste konnte nicht gesendet werden",
       "missed": "Verpasst (protokolliert)",
-      "false": "Fehlauslösung (protokolliert)"
+      "false": "Fehlauslösung (protokolliert)",
+      "ignored_uncalibrated": "Noch nicht aktiv: zuerst Hand 1 s ruhig halten"
     },
-    "takeover": "Übernehmen: {{p}} %"
+    "takeover": "Übernehmen: {{p}} %",
+    "slides": "Folien wechseln",
+    "prevSlide": "Vorherige Folie",
+    "nextSlide": "Nächste Folie",
+    "prevSlideHint": "Vorherige Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
+    "nextSlideHint": "Nächste Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
+    "pausedHint": "Gesten aus. Die Pfeiltasten gehen weiter."
   },
   "overlay": {
     "controls": "Wechselt die Folien",
@@ -149,7 +159,8 @@
       "slow": "Zu langsam",
       "still": "Ruhig halten",
       "turn": "Nicht am Wort",
-      "otherHand": "Andere Hand ist aktiv"
+      "otherHand": "Andere Hand ist aktiv",
+      "notArmed": "Erst ruhig halten"
     }
   },
   "tray": {
@@ -162,7 +173,9 @@
     "quit": "Beenden",
     "tooltipActive": "Magic Hand: aktiv",
     "tooltipPaused": "Magic Hand: pausiert",
-    "tooltipCalibrating": "Magic Hand: Hand ruhig halten"
+    "tooltipCalibrating": "Magic Hand: Hand ruhig halten",
+    "prev": "Vorherige Folie",
+    "next": "Nächste Folie"
   },
   "prefs": {
     "title": "Einstellungen",
@@ -412,7 +425,8 @@
     "ignored_not_speaker": "Person {{n}} hat das Wort nicht. Zum Übernehmen die offene Hand 1 s hochhalten.",
     "speaker": "Person {{n}} wechselt jetzt die Folien",
     "speaker_none": "Niemand hat das Wort. Die nächste Wischgeste übernimmt.",
-    "key_failed": "Die Taste konnte nicht gesendet werden, die Folie hat nicht gewechselt. Bedienungshilfen-Berechtigung prüfen."
+    "key_failed": "Die Taste konnte nicht gesendet werden, die Folie hat nicht gewechselt. Bedienungshilfen-Berechtigung prüfen.",
+    "ignored_uncalibrated": "Gesten sind noch nicht aktiv: Halte zuerst eine Hand etwa eine Sekunde ruhig oder klicke auf «Kalibrieren»."
   },
   "wizard": {
     "progress": "Schritt {{n}} von {{total}}",
@@ -430,7 +444,8 @@
       "p2": "Hand kurz ruhig halten: Gesten werden aktiv. Vorher passiert nichts.",
       "privacy": "Alles bleibt auf diesem Gerät. Es werden keine Bilder gespeichert oder gesendet.",
       "start": "Los geht's",
-      "skip": "Einrichtung überspringen"
+      "skip": "Einrichtung überspringen",
+      "purpose": "Dauert etwa eine Minute: Magic Hand lernt, wo du stehst und wann du bereit bist."
     },
     "direction": {
       "title": "Welche Richtung fühlt sich natürlich an?",
@@ -438,7 +453,8 @@
       "leftHint": "Wie Blättern am Handy",
       "rightHint": "Wie eine Seite umschlagen",
       "tried": "{{n}}× ausprobiert",
-      "note": "Du kannst das später in den Einstellungen ändern."
+      "note": "Du kannst das später in den Einstellungen ändern.",
+      "purpose": "Damit eine Wischgeste die Folie in die Richtung wechselt, die du erwartest."
     },
     "framing": {
       "title": "Gut im Bild?",
@@ -452,7 +468,8 @@
       "noPerson": "Noch niemand zu sehen.",
       "hand": "Hand",
       "handSmall": "Hand ist sehr klein im Bild.",
-      "showHand": "Halte eine Hand in die Kamera."
+      "showHand": "Halte eine Hand in die Kamera.",
+      "purpose": "Magic Hand erkennt nur, was es gut sieht: genug Licht und der richtige Abstand."
     },
     "zone": {
       "title": "Dein Präsentationsbereich",
@@ -466,13 +483,18 @@
       "confirm": "Bereich übernehmen",
       "again": "Neu erkennen",
       "whole": "Ganzes Bild verwenden",
-      "limit": "Bereich festlegen"
+      "limit": "Bereich festlegen",
+      "purpose": "Nur dieser Bereich wird ausgewertet, so kann das Publikum keine Folien wechseln."
     },
     "arm": {
       "title": "Hand ruhig halten",
       "lead": "Halte eine Hand ca. 1 Sekunde ruhig vor die Kamera, bis der Ring voll ist.",
-      "done": "Gesten sind aktiv.",
-      "why": "So weiss Magic Hand, dass du bereit bist. Vorher wird nie eine Folie gewechselt."
+      "done": "Gesten sind jetzt aktiv",
+      "purpose": "Ruhig halten zeigt Magic Hand, dass du bereit bist. Vorher wechselt keine Geste eine Folie.",
+      "off": "Gesten sind aus, bis du eine Hand ruhig hältst.",
+      "progress": "Ruhig halten … {{p}} %",
+      "onDetail": "Ab jetzt wechselt eine Wischgeste die Folie.",
+      "early": "Das war eine Wischgeste, aber die Gesten sind noch nicht aktiv: zuerst ruhig halten."
     },
     "practice": {
       "title": "Übungsrunde",
@@ -481,7 +503,8 @@
       "swipeRight": "Nach rechts wischen",
       "ok": "Erkannt!",
       "diagonal": "Zu schräg, eher waagrecht wischen",
-      "note": "Während der Übung werden keine Tasten gesendet."
+      "note": "Während der Übung werden keine Tasten gesendet.",
+      "purpose": "Magic Hand passt sich an, wie schnell und wie weit du wischst. Dabei wechselt keine Folie."
     },
     "summary": {
       "title": "Auf dich abgestimmt",
@@ -494,15 +517,31 @@
       "handLengths": "{{v}} Handlängen",
       "use": "Übernehmen",
       "keep": "Bisherige behalten",
-      "notEnough": "Für eine Anpassung waren zu wenige Übungsgesten erkennbar. Die bisherigen Werte bleiben."
+      "notEnough": "Für eine Anpassung waren zu wenige Übungsgesten erkennbar. Die bisherigen Werte bleiben.",
+      "purpose": "Du entscheidest, ob die angepassten Werte gelten."
     },
     "done": {
       "title": "Alles bereit",
       "lead": "Klicke auf «Präsentieren»: Magic Hand wird zu einer kleinen Leiste und gibt den Fokus an deine Präsentation zurück.",
       "stay": "Hier bleiben",
-      "calibrateLater": "Mit «Kalibrieren» passt du Magic Hand später genauer an deine Bewegungen an."
+      "calibrateLater": "Mit «Kalibrieren» passt du Magic Hand später genauer an deine Bewegungen an.",
+      "purpose": "Alles ist eingerichtet."
     },
-    "autoNext": "Alles bereit, es geht weiter …"
+    "autoNext": "Alles bereit, es geht weiter …",
+    "whyLabel": "Warum:",
+    "thenLabel": "Danach:",
+    "then": {
+      "direction": "Du wählst die Wischrichtung.",
+      "zone": "Du legst den Bereich fest, in dem du präsentierst.",
+      "arm": "Du aktivierst die Gesten, indem du eine Hand ruhig hältst.",
+      "practice": "Ein paar Übungswischer, dabei wechselt keine Folie.",
+      "summary": "Du siehst die an dich angepassten Werte.",
+      "done": "Du kannst mit dem Präsentieren beginnen.",
+      "end": {
+        "firstRun": "«Präsentieren» macht Magic Hand zur kleinen Leiste über deinen Folien.",
+        "calibrate": "Der Assistent schliesst sich, und du bist zurück in der Hauptansicht."
+      }
+    }
   },
   "hints": {
     "ok": "Verstanden",
@@ -538,5 +577,15 @@
     "falseTriggers": "Fehlauslösungen",
     "reaction": "Reaktion p50 / p95",
     "export": "Als CSV speichern"
+  },
+  "keys": {
+    "arrows": {
+      "prev": "←",
+      "next": "→"
+    },
+    "page": {
+      "prev": "Bild ↑",
+      "next": "Bild ↓"
+    }
   }
 }

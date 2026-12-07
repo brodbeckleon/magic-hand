@@ -6,7 +6,7 @@ import { Arbiter, type AutoSignal, type SpeakerMode, type SwitchReason } from ".
 import { ClaimDetector } from "../speaker/ClaimDetector.ts";
 import { HandLock, LOCK_PROGRESS, type SideEvent } from "../swipe/HandLock.ts";
 import { DEFAULT_SWIPE_PARAMS, type SwipeParams } from "../swipe/params.ts";
-import type { HistoryEntry } from "../swipe/SwipeDetector.ts";
+import { SwipeDetector, type HistoryEntry } from "../swipe/SwipeDetector.ts";
 import { HandAssociator } from "../tracking/associate.ts";
 import { HandTracker, type HandTrack } from "../tracking/HandTracker.ts";
 import { PersonTracker, type PersonTrack } from "../tracking/PersonTracker.ts";
@@ -61,7 +61,7 @@ const WEAK_SETTLED = 0.25;
 /** At most one "almost a swipe" / "other hand" explanation per this many seconds. */
 export const EXPLAIN_EVERY_S = 3;
 /** Events that only explain a movement to the user; they decide nothing (the prototype has none). */
-export const EXPLANATIONS: ReadonlySet<string> = new Set(["ignored_weak", "ignored_other_hand"]);
+export const EXPLANATIONS: ReadonlySet<string> = new Set(["ignored_weak", "ignored_other_hand", "ignored_uncalibrated"]);
 
 export type PipelineEvent =
   | { type: "calibrated"; t: number; side: Side; person: number }
@@ -83,6 +83,8 @@ export type PipelineEvent =
   | { type: "ignored_weak"; t: number; side: Side; person: number }
   /** The speaker made a swipe-sized movement with the hand that is not the preferred one. */
   | { type: "ignored_other_hand"; t: number; side: Side; person: number }
+  /** A swipe before gestures were armed (nobody held a hand still yet): says how to arm. */
+  | { type: "ignored_uncalibrated"; t: number; side: Side; person: number }
   | { type: "speaker"; t: number; person: number | null; reason: SwitchReason };
 
 export interface HandView {
@@ -178,6 +180,13 @@ export class GesturePipeline {
   private lastPersons: PersonTrack[] = [];
   private lastWeakAt = -Infinity;
   private lastOtherAt = -Infinity;
+  /**
+   * Before arming: per person, detectors that are armed from the start and only notice that a
+   * movement would have been a swipe, to explain how to arm instead of doing nothing. They never
+   * trigger anything.
+   */
+  private unarmed = new Map<number, Record<Side, SwipeDetector>>();
+  private lastUnarmedAt = -Infinity;
 
   constructor(settings: PipelineSettings = DEFAULT_PIPELINE_SETTINGS) {
     this.settings = { ...DEFAULT_PIPELINE_SETTINGS, ...settings, swipe: { ...settings.swipe } };
@@ -203,6 +212,7 @@ export class GesturePipeline {
       p.lock.setPreferred(this.settings.preferredHand);
       if (patch.swipe) p.smooth = { left: this.smoother(), right: this.smoother() };
     }
+    if (patch.swipe) this.unarmed.clear(); // rebuilt with the new parameters
   }
 
   resetCalibration(): void {
@@ -214,6 +224,7 @@ export class GesturePipeline {
     this.associator.reset();
     this.arbiter.reset();
     this.lastPersons = [];
+    this.unarmed.clear();
   }
 
   /** `paused`: draw the hands but do not detect gestures (prototype key p). */
@@ -326,6 +337,9 @@ export class GesturePipeline {
     let speaker = persons.length ? this.arbiter.active : SOLO;
 
     if (!paused) {
+      // Not armed yet: a swipe changes nothing, but is explained (before this frame may arm).
+      if (!this.armed) this.explainUnarmed(t, byPerson, events);
+      else if (this.unarmed.size) this.unarmed.clear();
       for (const [person, hands] of byPerson) {
         const st = this.state(person);
         if (this.armed && !st.lock.calibrated) st.lock.forceCalibrated(t);
@@ -479,6 +493,34 @@ export class GesturePipeline {
         events.push({ type: "ignored_other_hand", t, side, person });
       }
     }
+  }
+
+  /**
+   * A swipe-sized movement before arming: "ignored_uncalibrated", at most every EXPLAIN_EVERY_S.
+   * Uses the same swipe rules as after arming, so only what would have changed a slide counts.
+   */
+  private explainUnarmed(t: number, byPerson: Map<number, Partial<Record<Side, Hand>>>, events: PipelineEvent[]): void {
+    for (const id of [...this.unarmed.keys()]) if (!byPerson.has(id)) this.unarmed.delete(id);
+    for (const [person, hands] of byPerson) {
+      let dets = this.unarmed.get(person);
+      if (!dets) {
+        dets = { left: this.shadowDetector(), right: this.shadowDetector() };
+        this.unarmed.set(person, dets);
+      }
+      for (const side of ["left", "right"] as const) {
+        const ev = dets[side].update(t, hands[side] ?? null);
+        if ((ev === "next" || ev === "prev") && t - this.lastUnarmedAt >= EXPLAIN_EVERY_S) {
+          this.lastUnarmedAt = t;
+          events.push({ type: "ignored_uncalibrated", t, side, person });
+        }
+      }
+    }
+  }
+
+  private shadowDetector(): SwipeDetector {
+    const d = new SwipeDetector(this.settings.swipe);
+    d.forceCalibrated(-Infinity);
+    return d;
   }
 
   /** Crops for the next frame: the speaker's (or only person's) wrists if far and the hand is missing or tiny. */

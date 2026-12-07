@@ -37,7 +37,8 @@
     "speaker": "Speaker: person {{n}}",
     "speaker_none": "Nobody controls the slides",
     "key_focus": "Not sent: Magic Hand had the focus",
-    "key_failed": "Key could not be sent"
+    "key_failed": "Key could not be sent",
+    "ignored_uncalibrated": "Ignored: gestures not active yet"
   },
   "flash": {
     "next": "Next slide",
@@ -114,13 +115,15 @@
     "paused": "Paused",
     "noHand": "No hand",
     "focusOther": "Keys go to: {{app}}",
-    "focusOtherHint": "Click into your presentation so the slides change.",
+    "focusOtherHint": "Click into your presentation.",
     "status": {
       "noHand": "No hand in view",
       "handSeen": "Hand seen",
       "controls": "Person {{n}} controls the slides",
       "nobody": "Nobody controls the slides — swipe to take over",
-      "takingOver": "Taking over …"
+      "takingOver": "Taking over …",
+      "notActive": "Gestures are not active yet",
+      "holdStill": "Hand seen: keep it still for a moment"
     },
     "event": {
       "calibrated": "Gestures active",
@@ -138,9 +141,16 @@
       "key_focus": "Not sent: click into your presentation",
       "key_failed": "Key could not be sent",
       "missed": "Missed (logged)",
-      "false": "False trigger (logged)"
+      "false": "False trigger (logged)",
+      "ignored_uncalibrated": "Not active yet: hold your hand still for 1 s first"
     },
-    "takeover": "Taking over: {{p}} %"
+    "takeover": "Taking over: {{p}} %",
+    "slides": "Change slides",
+    "prevSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "prevSlideHint": "Previous slide (sends {{key}}). Works without gestures, also paused.",
+    "nextSlideHint": "Next slide (sends {{key}}). Works without gestures, also paused.",
+    "pausedHint": "Gestures off. The arrow buttons still work."
   },
   "overlay": {
     "controls": "Controls the slides",
@@ -149,7 +159,8 @@
       "slow": "Too slow",
       "still": "Hold still",
       "turn": "Not your turn",
-      "otherHand": "Other hand is active"
+      "otherHand": "Other hand is active",
+      "notArmed": "Hold still first"
     }
   },
   "tray": {
@@ -162,7 +173,9 @@
     "quit": "Quit",
     "tooltipActive": "Magic Hand: active",
     "tooltipPaused": "Magic Hand: paused",
-    "tooltipCalibrating": "Magic Hand: hold your hand still"
+    "tooltipCalibrating": "Magic Hand: hold your hand still",
+    "prev": "Previous slide",
+    "next": "Next slide"
   },
   "prefs": {
     "title": "Preferences",
@@ -412,7 +425,8 @@
     "ignored_not_speaker": "Person {{n}} does not control the slides. To take over, hold up an open palm for 1 s.",
     "speaker": "Person {{n}} now controls the slides",
     "speaker_none": "Nobody controls the slides. The next swipe takes over.",
-    "key_failed": "The key could not be sent, the slide did not change. Check the Accessibility permission."
+    "key_failed": "The key could not be sent, the slide did not change. Check the Accessibility permission.",
+    "ignored_uncalibrated": "Gestures are not active yet: hold one hand still for about a second first, or click “Calibrate”."
   },
   "wizard": {
     "progress": "Step {{n}} of {{total}}",
@@ -430,7 +444,8 @@
       "p2": "Hold your hand still for a moment: gestures become active. Nothing happens before that.",
       "privacy": "Everything stays on this device. No images are stored or sent.",
       "start": "Let's go",
-      "skip": "Skip setup"
+      "skip": "Skip setup",
+      "purpose": "It takes about a minute: Magic Hand learns where you stand and when you are ready."
     },
     "direction": {
       "title": "Which direction feels natural?",
@@ -438,7 +453,8 @@
       "leftHint": "Like scrolling on a phone",
       "rightHint": "Like turning a page",
       "tried": "tried {{n}}×",
-      "note": "You can change this later in Preferences."
+      "note": "You can change this later in Preferences.",
+      "purpose": "So that a swipe changes the slide the way you expect."
     },
     "framing": {
       "title": "Are you in the picture?",
@@ -452,7 +468,8 @@
       "noPerson": "Nobody in view yet.",
       "hand": "Hand",
       "handSmall": "Your hand is very small in the picture.",
-      "showHand": "Hold a hand up to the camera."
+      "showHand": "Hold a hand up to the camera.",
+      "purpose": "Magic Hand only recognises what it sees clearly: enough light and the right distance."
     },
     "zone": {
       "title": "Your presenting area",
@@ -466,13 +483,18 @@
       "confirm": "Use this area",
       "again": "Detect again",
       "whole": "Use the whole picture",
-      "limit": "Set an area"
+      "limit": "Set an area",
+      "purpose": "Only this area is analysed, so people in the audience cannot change slides."
     },
     "arm": {
       "title": "Hold your hand still",
       "lead": "Hold one hand still in front of the camera for about a second until the ring is full.",
-      "done": "Gestures are active.",
-      "why": "This tells Magic Hand you are ready. No slide ever changes before that."
+      "done": "Gestures are active now",
+      "purpose": "Holding still tells Magic Hand you are ready. Before that, no gesture changes a slide.",
+      "off": "Gestures are off until you hold one hand still.",
+      "progress": "Holding still … {{p}} %",
+      "onDetail": "From now on, a swipe changes the slide.",
+      "early": "That was a swipe, but gestures are not active yet: hold still first."
     },
     "practice": {
       "title": "Practice round",
@@ -481,7 +503,8 @@
       "swipeRight": "Swipe right",
       "ok": "Got it!",
       "diagonal": "Too diagonal, swipe more horizontally",
-      "note": "No keys are sent during practice."
+      "note": "No keys are sent during practice.",
+      "purpose": "Magic Hand adapts to how fast and how far you swipe. No slide changes meanwhile."
     },
     "summary": {
       "title": "Tuned to you",
@@ -494,15 +517,31 @@
       "handLengths": "{{v}} hand lengths",
       "use": "Use these",
       "keep": "Keep current",
-      "notEnough": "Not enough practice swipes were recognised to tune anything. The current values stay."
+      "notEnough": "Not enough practice swipes were recognised to tune anything. The current values stay.",
+      "purpose": "You decide whether the tuned values are used."
     },
     "done": {
       "title": "All set",
       "lead": "Click “Present”: Magic Hand turns into a small bar and hands the focus back to your presentation.",
       "stay": "Stay here",
-      "calibrateLater": "Use “Calibrate” later to tune Magic Hand more closely to your movements."
+      "calibrateLater": "Use “Calibrate” later to tune Magic Hand more closely to your movements.",
+      "purpose": "Everything is set up."
     },
-    "autoNext": "All good, continuing …"
+    "autoNext": "All good, continuing …",
+    "whyLabel": "Why:",
+    "thenLabel": "Next:",
+    "then": {
+      "direction": "You choose the swipe direction.",
+      "zone": "You set the area where you present.",
+      "arm": "You activate gestures by holding one hand still.",
+      "practice": "A few practice swipes; no slide changes.",
+      "summary": "You see the values tuned to you.",
+      "done": "You can start presenting.",
+      "end": {
+        "firstRun": "“Present” turns Magic Hand into a small bar above your slides.",
+        "calibrate": "The wizard closes and you are back in the main view."
+      }
+    }
   },
   "hints": {
     "ok": "Got it",
@@ -538,5 +577,15 @@
     "falseTriggers": "False triggers",
     "reaction": "Reaction p50 / p95",
     "export": "Save as CSV"
+  },
+  "keys": {
+    "arrows": {
+      "prev": "←",
+      "next": "→"
+    },
+    "page": {
+      "prev": "Page Up",
+      "next": "Page Down"
+    }
   }
 }
