@@ -1,3 +1,4 @@
+mod camera;
 mod export;
 mod frontmost;
 mod keys;
@@ -16,6 +17,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(shortcuts::plugin())
+        // Linux: answer the webview's camera request (WebKitGTK denies unanswered ones).
+        .on_permission_request(|_webview, kind| camera::permission(kind))
         .manage(window::WindowState::default())
         .manage(shortcuts::PauseShortcut::default())
         .setup(|app| {
@@ -27,6 +30,10 @@ pub fn run() {
                 )?;
             }
             tray::manage(app.handle())?;
+            #[cfg(target_os = "linux")]
+            if let Some(w) = tauri::Manager::get_webview_window(app, "main") {
+                camera::enable_media_stream(&w)?;
+            }
             // The normal window is opaque on macOS (see window::NORMAL_BG); only the pill is transparent.
             #[cfg(target_os = "macos")]
             if let Some(w) = tauri::Manager::get_webview_window(app, "main") {

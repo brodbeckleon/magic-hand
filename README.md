@@ -1,8 +1,8 @@
 # Magic Hand
 
 Folien per Wischgeste vor der Laptop-Kamera wechseln, ohne zum Laptop zurückzugehen und ohne
-Presenter-Klicker. Desktop-App für **macOS und Windows**; die Handerkennung (MediaPipe) läuft
-vollständig auf dem Gerät.
+Presenter-Klicker. Desktop-App für **macOS und Windows** (Linux experimentell); die Handerkennung
+(MediaPipe) läuft vollständig auf dem Gerät.
 
 - **Wischen statt klicken**: zügig nach links oder rechts wischen wechselt die Folie in PowerPoint,
   Keynote, Google Slides oder einem PDF-Viewer.
@@ -78,6 +78,26 @@ Builds fest:
 3. Unter *Einstellungen → Datenschutz → Kamera* muss «Desktop-Apps den Zugriff erlauben» an sein.
 
 PowerPoint nicht «als Administrator» starten, sonst lässt Windows keine Tastendrücke anderer Apps zu.
+
+### Linux (experimentell)
+
+Für Linux gibt es ein `.AppImage` (läuft ohne Installation) und ein `.deb` (Ubuntu, Debian), gebaut
+auf Ubuntu 22.04. Die Linux-Version ist **nicht auf echter Hardware getestet**, nur automatisch unter
+Xvfb.
+
+1. **AppImage:** herunterladen, ausführbar machen (`chmod +x "Magic Hand_<Version>_amd64.AppImage"`)
+   und starten. GStreamer für die Kamera ist enthalten.
+   **`.deb`:** `sudo apt install "./Magic Hand_<Version>_amd64.deb"` (installiert auch WebKitGTK und
+   die GStreamer-Plugins für die Kamera).
+2. In einer **X11-Sitzung** anmelden (Ubuntu: beim Anmelden unten rechts «Ubuntu on Xorg»). Unter
+   **Wayland** lässt das System keine Tastendrücke an andere Apps zu: Gesten und Folientasten werden
+   erkannt, die Präsentation erhält die Tasten aber nicht.
+
+Einschränkungen gegenüber macOS und Windows:
+- Die Warnung «Tasten gehen an: …» gibt es nicht (Linux sagt der App nicht, welche App vorne ist).
+- Ob die Leiste über einer Vollbild-Präsentation bleibt, hängt vom Desktop ab; unter Wayland oft nicht.
+- Das Symbol im Infobereich braucht unter GNOME die AppIndicator-Erweiterung (bei Ubuntu dabei).
+- Wie überall ist eine echte Grafikkarte nötig; Software-Rendering lehnt Magic Hand ab.
 
 ---
 

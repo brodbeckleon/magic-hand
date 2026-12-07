@@ -54,7 +54,9 @@
       "app",
       "dmg",
       "nsis",
-      "msi"
+      "msi",
+      "appimage",
+      "deb"
     ],
     "category": "Productivity",
     "shortDescription": "Folien per Handgeste wechseln",
@@ -69,6 +71,17 @@
       "minimumSystemVersion": "13.0",
       "entitlements": "./Entitlements.plist",
       "signingIdentity": "-"
+    },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      },
+      "deb": {
+        "depends": [
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good"
+        ]
+      }
     }
   }
 }

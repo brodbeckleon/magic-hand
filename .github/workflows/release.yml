@@ -37,6 +37,8 @@ jobs:
           [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease=true
           body=$(cat <<'EOF'
           **Installieren:** unten unter *Assets* die `.dmg` (macOS, Apple Silicon und Intel) oder den `.exe`-/`.msi`-Installer (Windows) herunterladen. Schritte und Berechtigungen: [README → Installieren](https://github.com/${{ github.repository }}#installieren).
+
+          **Linux (experimentell):** `.AppImage` (läuft ohne Installation) oder `.deb` (Ubuntu, Debian). Die Folientasten erreichen die Präsentation nur in einer **X11-Sitzung**, nicht unter Wayland. Einschränkungen: [README → Linux](https://github.com/${{ github.repository }}#linux-experimentell).
           EOF
           )
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST \
@@ -57,7 +59,15 @@ jobs:
           - os: windows-latest
             args: ""
             rust-targets: ""
+          # Linux (experimental): AppImage and .deb, built on 22.04 so they also run on older
+          # distributions (glibc).
+          - os: ubuntu-22.04
+            args: ""
+            rust-targets: ""
     runs-on: ${{ matrix.os }}
+    env:
+      # linuxdeploy (AppImage) is an AppImage itself: run it without FUSE.
+      APPIMAGE_EXTRACT_AND_RUN: 1
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -77,6 +87,13 @@ jobs:
         with:
           path: public/models
           key: mediapipe-models-${{ hashFiles('scripts/fetch-models.ts') }}
+      # Linux (experimental): WebKitGTK and the tray library to build, patchelf and GStreamer for
+      # the AppImage (it bundles GStreamer, which WebKitGTK needs for the camera).
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf file gstreamer1.0-plugins-base gstreamer1.0-plugins-good
       - run: pnpm install --frozen-lockfile
       # macOS: signed ad hoc (tauri.conf.json: signingIdentity "-"), no Apple secrets (docs/release.md).
       - name: build and upload

@@ -3,7 +3,7 @@ import { GesturePipeline, limitPeople, type PipelineEvent, type PipelineSnapshot
 import { nextTwoHandsAt, oneHandEnough, wantsSecondHand } from "../../core/pipeline/handCount.ts";
 import type { FrameObs } from "../../core/types.ts";
 import { platform } from "../../platform/index.ts";
-import { classifyCameraError, closeCamera, openCamera } from "../../vision/camera.ts";
+import { classifyCameraError, closeCamera, isCameraError, openCamera } from "../../vision/camera.ts";
 import { MainThreadVision, type VisionBackend } from "../../vision/backend.ts";
 import { chosenDelegate, HANDEDNESS_SWAP, isNoGpuError, type Delegate } from "../../vision/landmarkers.ts";
 import { LoadMeter, schedule } from "../../core/pipeline/scheduler.ts";
@@ -103,8 +103,8 @@ export class Engine {
       if (gen !== this.generation) return;
       // Nothing is analysed on the error screen, so the camera must not stay on (MHR08).
       this.stopCamera();
-      if (!(err instanceof DOMException)) this.dropVision(); // let a retry load the model again
-      const isCamera = err instanceof DOMException;
+      const isCamera = isCameraError(err);
+      if (!isCamera) this.dropVision(); // let a retry load the model again
       const error = isCamera ? classifyCameraError(err) : isNoGpuError(err) ? "gpu" : "model";
       useEngine.getState().set({ status: { kind: "error", error } });
       console.error(err);

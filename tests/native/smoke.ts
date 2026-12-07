@@ -178,6 +178,11 @@ try {
   // UI renders with the strict CSP (scripts, styles, worker) and the camera state is handled.
   const status = await find("[data-testid=status], [data-testid=camera-error], .loading-chip", 30000);
   check("camera state shown (live or a helpful error)", !!status);
+  // Without a camera (Xvfb) the message must say so, not "not allowed" or "model could not be
+  // loaded" (WebKitGTK rejects with an OverconstrainedError that is no DOMException). With a camera
+  // but software rendering it is the GPU message.
+  const camError = await exec<string | null>("const e = document.querySelector('[data-testid=camera-error]'); return e ? e.getAttribute('data-error') : null");
+  if (camError !== null) check("camera error is the right one (no camera found, or no GPU)", camError === "not-found" || camError === "gpu", `data-error=${camError}`);
   check("delete-data UI reachable", !!(await find("[data-testid=open-preferences]")));
   check("set_pill_ghost outside the bar is ignored", "ok" in (await invoke("set_pill_ghost", { ghost: true })));
 
@@ -195,6 +200,40 @@ try {
   await wd("DELETE", S("")).catch(() => undefined);
   rmSync(app, { force: true });
   rmSync(exitFile, { force: true });
+}
+
+// Camera access on Linux, with WebKitGTK's test camera (debug builds, MAGIC_HAND_MOCK_CAMERA=1):
+// the webview must enable capture and the app must grant the request (WebKitGTK denies requests
+// nobody answers). A second, short session of the same binary.
+const mockApp = join(tmpdir(), `magic-hand-smoke-mock-${process.pid}.sh`);
+writeFileSync(mockApp, `#!/bin/sh\nMAGIC_HAND_MOCK_CAMERA=1 exec "${resolve(binary)}" "$@"\n`, { mode: 0o755 });
+let mockSid = "";
+try {
+  mockSid = (await wd<{ sessionId: string }>("POST", "/session", { capabilities: { alwaysMatch: { "tauri:options": { application: mockApp } } } })).sessionId;
+  await sleep(3000);
+  const got = await wd<string>("POST", `/session/${mockSid}/execute/async`, {
+    script: `const done = arguments[arguments.length - 1];
+      navigator.mediaDevices.getUserMedia({ video: true }).then((s) => { s.getTracks().forEach((t) => t.stop()); done("ok"); }, (e) => done(e.name + ": " + e.message));`,
+    args: [],
+  });
+  check("camera access granted on Linux (WebKitGTK test camera)", got === "ok", got);
+  // The app gets past the camera: no camera error. In Xvfb the model then fails for lack of a GPU
+  // ("gpu", or "model": WebKitGTK hides the renderer name, so the software check cannot see it).
+  const deadline = Date.now() + 30000;
+  let state: string | null = null;
+  while (Date.now() < deadline && state === null) {
+    state = await wd<string | null>("POST", `/session/${mockSid}/execute/sync`, {
+      script: "const e = document.querySelector('[data-testid=camera-error]'); if (e) return e.getAttribute('data-error'); return document.querySelector('[data-testid=status]') ? 'live' : null;",
+      args: [],
+    });
+    if (state === null) await sleep(500);
+  }
+  check("with a camera the app gets past it (no camera error)", state !== null && !["denied", "not-found", "busy", "unknown"].includes(state), `state=${state}`);
+} catch (err) {
+  check("mock camera session", false, String(err));
+} finally {
+  if (mockSid) await wd("DELETE", `/session/${mockSid}`).catch(() => undefined);
+  rmSync(mockApp, { force: true });
 }
 
 const failed = results.filter((r) => !r[1]);

@@ -38,8 +38,23 @@ export async function listCameras(): Promise<MediaDeviceInfo[]> {
 
 export type CameraError = "denied" | "not-found" | "busy" | "unknown";
 
+/** Error names getUserMedia rejects with. */
+const CAMERA_ERROR_NAMES = new Set(["NotAllowedError", "SecurityError", "NotFoundError", "OverconstrainedError", "NotReadableError", "AbortError"]);
+
+const nameOf = (err: unknown): string =>
+  err && typeof err === "object" && typeof (err as { name?: unknown }).name === "string" ? (err as { name: string }).name : "";
+
+/**
+ * Whether opening the camera failed (as opposed to loading the model). By name, not only by class:
+ * WebKitGTK rejects with an OverconstrainedError that is no DOMException, which showed "model could
+ * not be loaded" on Linux without a camera.
+ */
+export function isCameraError(err: unknown): boolean {
+  return err instanceof DOMException || CAMERA_ERROR_NAMES.has(nameOf(err));
+}
+
 export function classifyCameraError(err: unknown): CameraError {
-  const name = err instanceof DOMException ? err.name : "";
+  const name = nameOf(err);
   if (name === "NotAllowedError" || name === "SecurityError") return "denied";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "not-found";
   if (name === "NotReadableError" || name === "AbortError") return "busy";
