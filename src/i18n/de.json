@@ -515,7 +515,10 @@
       "measure": "{{d}} Handlängen · {{s}} s",
       "delete": "Wischer {{n}} löschen",
       "empty": "noch offen",
-      "countdown": "Alle {{n}} aufgezeichnet. Weiter in {{s}} s; lösche einen Wischer, um ihn zu wiederholen."
+      "countdown": "Alle {{n}} aufgezeichnet. Weiter in {{s}} s; lösche einen Wischer, um ihn zu wiederholen.",
+      "personTitle": "Person {{n}} · {{title}}",
+      "handover": "Person {{n}} ist dran. Wer schon geübt hat, tritt bitte aus dem Bild, damit nur deine Hand zählt.",
+      "handoverClaim": "Person {{n}} ist dran. Sind mehrere im Bild, übernimm zuerst: offene Hand (Finger nach oben) ca. 1 Sekunde still halten."
     },
     "summary": {
       "title": "Auf dich abgestimmt",
@@ -529,7 +532,17 @@
       "use": "Übernehmen",
       "keep": "Bisherige behalten",
       "notEnough": "Für eine Anpassung waren zu wenige Übungsgesten erkennbar. Die bisherigen Werte bleiben.",
-      "purpose": "Du entscheidest, ob die angepassten Werte gelten."
+      "purpose": "Du entscheidest, ob die angepassten Werte gelten.",
+      "titleGroup": "Auf euch abgestimmt",
+      "leadGroup_one": "Nur die Übungsgesten einer Person zählen:",
+      "leadGroup_other": "Aus den Übungsgesten von {{count}} Personen, so grosszügig, dass alle ihre Wischer schaffen:",
+      "generous": "Sehr grosszügig eingestellt, damit alle ihre Wischer schaffen: Erklärgesten können leichter eine Folie wechseln.",
+      "peopleLabel": "Personen, die geübt haben",
+      "person": "Person {{n}}",
+      "personTooFew_one": "{{count}} Wischer, mindestens 2 nötig: zählt nicht",
+      "personTooFew_other": "{{count}} Wischer, mindestens 2 nötig: zählt nicht",
+      "removePerson": "Person {{n}} entfernen",
+      "addPerson": "Weitere Person üben lassen (mehrere Vortragende)"
     },
     "done": {
       "title": "Alles bereit",

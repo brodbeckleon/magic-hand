@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { autotune, AUTOTUNE_BOUNDS } from "../../core/calibration/autotune.ts";
+import { atGenerousBound, AUTOTUNE_BOUNDS, autotuneGroup, MIN_USABLE, type TunedParams } from "../../core/calibration/autotune.ts";
 import { checkFraming, meanLuma, type Check } from "../../core/calibration/framingCheck.ts";
 import { judgePracticeMove, MovementSegmenter, practiceDirection, type Movement } from "../../core/calibration/practice.ts";
 import type { PoseObs } from "../../core/types.ts";
@@ -18,14 +18,19 @@ import { CheckRow, StepFrame, type Action, type StepNav } from "./StepFrame.tsx"
 
 export type { StepNav };
 
-/** Movements of the hand that is currently in view, segmented into swipes. */
+/**
+ * Movements of the hand that is currently in view, segmented into swipes. Only the hands of the
+ * person who has the floor: with several people in view, someone else's hand must not count (one
+ * presenter: always theirs).
+ */
 function useMovements(onMovement: (m: Movement) => void): void {
   const engine = useEngineInstance();
   const emit = useEffectEvent(onMovement);
   useEffect(() => {
     const seg = new MovementSegmenter();
     return engine.frames.subscribe((s) => {
-      const view = s.hands.find((h) => h.side === s.activeSide) ?? s.hands[0];
+      const hands = s.speaker === null ? s.hands : s.hands.filter((h) => h.person === s.speaker);
+      const view = hands.find((h) => h.side === s.activeSide) ?? hands[0];
       const m = seg.update(s.t, view ? view.hand : null);
       if (m) emit(m);
     });
@@ -311,6 +316,12 @@ export interface PracticeSwipe {
   move: Movement;
 }
 
+/** One presenter's practice swipes, per command. */
+export type PracticeSet = Record<"next" | "prev", PracticeSwipe[]>;
+
+/** Presenters who can practise one after the other (as many as the app can tell apart). */
+export const MAX_PRACTICE_PEOPLE = 4;
+
 let nextSwipeId = 1;
 
 /**
@@ -319,14 +330,18 @@ let nextSwipeId = 1;
  * recorded swipe can be deleted and done again; once all are there, a short countdown leaves time
  * for that before the step moves on by itself (the hands are busy, the mouse is out of reach).
  */
-export function PracticeStep({ nav, command, swipes, onChange }: {
+export function PracticeStep({ nav, command, person = 0, people = 1, swipes, onChange }: {
   nav: StepNav;
   command: "next" | "prev";
+  /** Which presenter practises (0 = the first), out of `people`; shown only with several. */
+  person?: number;
+  people?: number;
   swipes: PracticeSwipe[];
   onChange: (swipes: PracticeSwipe[]) => void;
 }) {
   const { t } = useTranslation();
   const reverse = useSettings((s) => s.reverse);
+  const several = useSettings((s) => s.maxPeople > 1);
   const want = practiceDirection(command, reverse);
   const [feedback, setFeedback] = useState<{ id: number; kind: "ok" | "diagonal" } | null>(null);
   // useMovements calls the newest version of this callback, so `swipes` is always current.
@@ -346,9 +361,15 @@ export function PracticeStep({ nav, command, swipes, onChange }: {
   useAutoNext(done, nav.next, PRACTICE_CONFIRM_MS);
   const dirText = t(want === "left" ? "wizard.practice.toLeft" : "wizard.practice.toRight");
   const cmdText = t(command === "next" ? "pill.nextSlide" : "pill.prevSlide");
+  const title = t(command === "next" ? "wizard.practice.titleNext" : "wizard.practice.titlePrev");
   return (
-    <StepFrame nav={nav} title={t(command === "next" ? "wizard.practice.titleNext" : "wizard.practice.titlePrev")} onBack={nav.back}
+    <StepFrame nav={nav} title={people > 1 ? t("wizard.practice.personTitle", { n: person + 1, title }) : title} onBack={nav.back}
       primary={{ label: done ? t("common.next") : t("common.skip"), onClick: nav.next }}>
+      {person > 0 && command === "next" && (
+        <p className="info-note" data-testid="practice-handover">
+          <Icon name="info" size={16} /> {t(several ? "wizard.practice.handoverClaim" : "wizard.practice.handover", { n: person + 1 })}
+        </p>
+      )}
       <p>{t("wizard.practice.lead", { n: PRACTICE_PER_SIDE, dir: dirText, cmd: cmdText })}</p>
       <div className="practice-target" data-testid="practice" data-direction={want} data-done={done}>
         <Icon name={want === "left" ? "arrowLeft" : "arrowRight"} size={28} />
@@ -409,25 +430,37 @@ function CountdownNote({ total }: { total: number }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-export function SummaryStep({ nav, moves }: { nav: StepNav; moves: Movement[] }) {
+/**
+ * The tuned values next to the current ones; the user decides whether they are used. Usually for
+ * one presenter. "Another person" lets further presenters practise too: then the values are the
+ * most generous of everyone's (autotuneGroup), and each presenter is listed and can be removed.
+ */
+export function SummaryStep({ nav, people, onAddPerson, onRemovePerson }: {
+  nav: StepNav;
+  people: PracticeSet[];
+  /** Undefined once no further presenter can be added. */
+  onAddPerson?: () => void;
+  onRemovePerson: (i: number) => void;
+}) {
   const { t } = useTranslation();
   const swipe = useSettings((s) => s.swipe);
   const updateSwipe = useSettings((s) => s.updateSwipe);
-  const result = autotune(moves);
-  const usable = result.used >= 2;
-  const rows: { key: "distance" | "window" | "maxSlope"; fmt: (v: number) => string }[] = [
+  const result = autotuneGroup(people.map((p) => [...p.next, ...p.prev].map((s) => s.move)));
+  const usable = result.used >= MIN_USABLE;
+  const group = people.length > 1;
+  const rows: { key: keyof TunedParams; fmt: (v: number) => string }[] = [
     { key: "distance", fmt: (v) => t("wizard.summary.handLengths", { v: v.toFixed(1) }) },
     { key: "window", fmt: (v) => `${(v * 1000).toFixed(0)} ms` },
     { key: "maxSlope", fmt: (v) => `${Math.round((Math.atan(v) * 180) / Math.PI)}°` },
   ];
   const keep: Action = { label: t("wizard.summary.keep"), onClick: nav.finish, testId: "summary-keep" };
   return (
-    <StepFrame nav={nav} title={t("wizard.summary.title")} onBack={nav.back}
+    <StepFrame nav={nav} title={t(group ? "wizard.summary.titleGroup" : "wizard.summary.title")} onBack={nav.back}
       primary={usable ? { label: t("wizard.summary.use"), onClick: () => { updateSwipe(result.params); nav.finish(); }, testId: "summary-use" } : { ...keep, label: t("common.done") }}
       secondary={usable ? keep : undefined}>
       {usable ? (
         <>
-          <p>{t("wizard.summary.lead", { n: result.used })}</p>
+          <p>{group ? t("wizard.summary.leadGroup", { count: result.counted }) : t("wizard.summary.lead", { n: result.used })}</p>
           <table className="summary-table" data-testid="summary-table">
             <thead><tr><th /><th>{t("wizard.summary.now")}</th><th>{t("wizard.summary.new")}</th></tr></thead>
             <tbody>
@@ -440,9 +473,44 @@ export function SummaryStep({ nav, moves }: { nav: StepNav; moves: Movement[] })
               ))}
             </tbody>
           </table>
+          {result.counted > 1 && atGenerousBound(result.params) && (
+            <p className="warn-note" data-testid="summary-generous"><Icon name="info" size={16} /> {t("wizard.summary.generous")}</p>
+          )}
         </>
       ) : (
         <p>{t("wizard.summary.notEnough")}</p>
+      )}
+      {group && (
+        <ul className="summary-people" aria-label={t("wizard.summary.peopleLabel")} data-testid="summary-people">
+          {people.map((p, i) => {
+            const own = result.people[i]!;
+            const counts = own.used >= MIN_USABLE;
+            return (
+              <li key={i} data-counts={counts} data-testid="summary-person">
+                <span className="slot-n">{i + 1}</span>
+                <span className="summary-person-text">
+                  <strong>{t("wizard.summary.person", { n: i + 1 })}</strong>
+                  <small>
+                    {counts
+                      ? rows.map((r) => r.fmt(own.params[r.key])).join(" · ")
+                      : t("wizard.summary.personTooFew", { count: p.next.length + p.prev.length })}
+                  </small>
+                </span>
+                <button className="icon-btn slot-delete" data-testid="summary-remove-person" aria-label={t("wizard.summary.removePerson", { n: i + 1 })}
+                  title={t("wizard.summary.removePerson", { n: i + 1 })} onClick={() => onRemovePerson(i)}>
+                  <Icon name="close" size={14} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {onAddPerson && (
+        <div className="button-row">
+          <button className="link" data-testid="summary-add-person" onClick={onAddPerson}>
+            {t("wizard.summary.addPerson")}
+          </button>
+        </div>
       )}
     </StepFrame>
   );

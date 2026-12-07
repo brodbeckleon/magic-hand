@@ -152,6 +152,60 @@ test.describe("practice swipes, one direction per step", () => {
     expect(await sentKeys(page)).toEqual([]);
   });
 
+  test("another person can practise too: the values fit both, and a person can be removed again", async ({ page }) => {
+    test.setTimeout(120_000);
+    /** Three swipes in one direction, each brought back (the way back does not count). */
+    const three = (dir: -1 | 1, dx: number, dy: number, s: number) => {
+      const b = new TraceBuilder().hold(0.3);
+      for (let i = 0; i < 3; i++) b.move(dir * dx, dy, s).hold(0.5).move(-dir * dx, -dy, s).hold(0.5);
+      return b;
+    };
+    const newDistance = async () =>
+      parseFloat(await page.getByTestId("summary-table").locator("tbody tr").first().locator("td").nth(1).innerText());
+    const practise = async (dx: number, dy: number, s: number, title: (t: string) => string) => {
+      await play(page, three(-1, dx, dy, s));
+      await expect(filled(page)).toHaveCount(3);
+      await stepShown(page, title("Practice: previous slide"));
+      await play(page, three(1, dx, dy, s));
+      await expect(filled(page)).toHaveCount(3);
+    };
+
+    await toPractice(page);
+    // Person 1 swipes wide and fast. Alone, nothing about other people is shown.
+    await practise(220, 6, 0.28, (t) => t);
+    await stepShown(page, "Tuned to you");
+    await expect(page.getByTestId("summary-people")).toHaveCount(0);
+    const solo = await newDistance();
+
+    // Person 2: their own, empty practice steps. Going back without a swipe drops them again.
+    await page.getByTestId("summary-add-person").click();
+    await stepShown(page, "Person 2 · Practice: next slide");
+    await expect(page.getByTestId("practice-handover")).toContainText("Person 2's turn");
+    await expect(filled(page)).toHaveCount(0);
+    await page.getByTestId("wizard-back").click();
+    await stepShown(page, "Tuned to you");
+    await expect(page.getByTestId("summary-people")).toHaveCount(0);
+
+    // Person 2 swipes shorter and slower: the shared values are generous enough for both.
+    await page.getByTestId("summary-add-person").click();
+    await stepShown(page, "Person 2 · Practice: next slide");
+    await practise(130, 16, 0.45, (t) => `Person 2 · ${t}`);
+    await stepShown(page, "Tuned to all of you");
+    await expect(page.locator("[data-testid=summary-person][data-counts='true']")).toHaveCount(2);
+    const group = await newDistance();
+    expect(group).toBeLessThan(solo);
+    expect(group).toBeLessThan(130 / 40); // person 2's swipes (3.25 hand lengths) clear it
+
+    // Removing person 2 brings back person 1's own values; those are the ones used.
+    await page.getByRole("button", { name: "Remove person 2" }).click();
+    await stepShown(page, "Tuned to you");
+    expect(await newDistance()).toBe(solo);
+    await page.getByTestId("summary-use").click();
+    const swipe = await page.evaluate(() => (window as never as { __magicHand: { settings: { getState(): { swipe: { distance: number } } } } }).__magicHand.settings.getState().swipe);
+    expect(swipe.distance).toBeCloseTo(solo, 5);
+    expect(await sentKeys(page)).toEqual([]);
+  });
+
   test("with the direction reversed, next slide is practised to the right", async ({ page }) => {
     await open(page);
     await waitLive(page);
