@@ -32,6 +32,11 @@ export interface DetectRequest {
   pose: boolean;
   face: boolean;
   wristCrops: Rect[];
+  /**
+   * One hand is enough (one person, see core/pipeline/handCount.ts): the hand model that looks for
+   * 1 runs instead, which stops searching the whole picture once it tracks a hand.
+   */
+  oneHand?: boolean;
 }
 
 export interface DetectResult {
@@ -44,7 +49,17 @@ export interface DetectResult {
   poseMs: number;
   faceMs: number;
   cropMs: number;
+  /** The one-hand model ran (it was asked for and is loaded). */
+  oneHand: boolean;
 }
+
+/** Hand model options shared by the full-frame models (VIDEO mode, tracking between frames). */
+const HAND_OPTIONS = {
+  runningMode: "VIDEO",
+  minHandDetectionConfidence: 0.6,
+  minHandPresenceConfidence: 0.6,
+  minTrackingConfidence: 0.5,
+} as const;
 
 export class VisionRunner {
   private fileset: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>> | null = null;
@@ -52,6 +67,11 @@ export class VisionRunner {
   private pose = new LazyModel<PoseLandmarker>("pose");
   private face = new LazyModel<FaceLandmarker>("face");
   private cropHands = new LazyModel<HandLandmarker>("wrist-crop hands");
+  /**
+   * A second full-frame hand model with numHands 1, so switching between 1 and 2 hands is instant:
+   * setOptions() would rebuild the model's graph each time (and on the GPU recompile its shaders).
+   */
+  private oneHandModel = new LazyModel<HandLandmarker>("one-hand");
   private cropCanvas: OffscreenCanvas | null = null;
   private faceCanvas: OffscreenCanvas | null = null;
   private numHands = 2;
@@ -70,14 +90,11 @@ export class VisionRunner {
     try {
       this.hands = await HandLandmarker.createFromOptions(this.fileset, {
         baseOptions: { modelAssetPath: MODEL_PATHS.hand, delegate },
-        runningMode: "VIDEO",
+        ...HAND_OPTIONS,
         numHands,
-        minHandDetectionConfidence: 0.6,
-        minHandPresenceConfidence: 0.6,
-        minTrackingConfidence: 0.5,
       });
       this.delegate = delegate;
-      this.warmUp();
+      warmUp(this.hands);
       return delegate;
     } catch (err) {
       this.hands?.close();
@@ -98,19 +115,26 @@ export class VisionRunner {
 
   /** The trackers' regions of interest refer to the old crop; restart tracking (hands and poses). */
   async reset(): Promise<void> {
-    await Promise.all([this.hands?.setOptions({ numHands: this.numHands }), this.pose.current?.setOptions({ numPoses: this.numPoses })]);
+    await Promise.all([
+      this.hands?.setOptions({ numHands: this.numHands }),
+      this.oneHandModel.current?.setOptions({ numHands: 1 }),
+      this.pose.current?.setOptions({ numPoses: this.numPoses }),
+    ]);
   }
 
   close(): void {
     this.hands?.close();
     this.hands = null;
-    for (const m of [this.pose, this.face, this.cropHands]) m.close();
+    for (const m of [this.pose, this.face, this.cropHands, this.oneHandModel]) m.close();
   }
 
   async detect(req: DetectRequest): Promise<DetectResult> {
     const { bitmap, ts, crop } = req;
     const t0 = performance.now();
-    const hands = this.hands ? toHandObs(this.hands.detectForVideo(bitmap, ts)) : [];
+    // The one-hand model loads in the background on first use; until then the usual one runs.
+    const one = req.oneHand ? this.oneHandModel.get(() => this.createOneHand()) : null;
+    const model = one ?? this.hands;
+    const hands = model ? toHandObs(model.detectForVideo(bitmap, ts)) : [];
     const t1 = performance.now();
     let poses: PoseObs[] | null = null;
     let raw: NormalizedLandmark[][] = [];
@@ -130,26 +154,18 @@ export class VisionRunner {
     const cropHands = req.wristCrops.length ? this.cropHands.get(() => this.createCropHands()) : null;
     const extra = cropHands ? this.handsInCrops(cropHands, bitmap, req.wristCrops, crop, hands) : [];
     const t4 = performance.now();
-    return { hands: [...hands, ...extra], poses, faces, handMs: t1 - t0, poseMs: t2 - t1, faceMs: t3 - t2, cropMs: t4 - t3 };
+    return { hands: [...hands, ...extra], poses, faces, handMs: t1 - t0, poseMs: t2 - t1, faceMs: t3 - t2, cropMs: t4 - t3, oneHand: !!one };
   }
 
-  /**
-   * One detection on a blank image before reporting ready. MediaPipe needs WebGL for image
-   * conversion even on the CPU delegate; engines without WebGL in workers (WebKit before Safari
-   * 17, i.e. macOS 13) only fail on the first frame. Failing here makes the app fall back to the
-   * main thread instead of silently detecting nothing.
-   */
-  private warmUp(): void {
-    const canvas = new OffscreenCanvas(64, 64);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("no 2d context");
-    ctx.fillRect(0, 0, 64, 64);
-    const bitmap = canvas.transferToImageBitmap();
-    try {
-      this.hands!.detectForVideo(bitmap, 1);
-    } finally {
-      bitmap.close();
-    }
+  /** Warmed up like the main model, so its first real frame does not wait for GPU set-up. */
+  private async createOneHand(): Promise<HandLandmarker> {
+    const m = await HandLandmarker.createFromOptions(this.fileset!, {
+      baseOptions: { modelAssetPath: MODEL_PATHS.hand, delegate: this.delegate },
+      ...HAND_OPTIONS,
+      numHands: 1,
+    });
+    warmUp(m);
+    return m;
   }
 
   private createPose(): Promise<PoseLandmarker> {
@@ -243,6 +259,25 @@ export class VisionRunner {
       }
     }
     return out;
+  }
+}
+
+/**
+ * One detection on a blank image before reporting ready. MediaPipe needs WebGL for image
+ * conversion even on the CPU delegate; engines without WebGL in workers (WebKit before Safari
+ * 17, i.e. macOS 13) only fail on the first frame. Failing here makes the app fall back to the
+ * main thread instead of silently detecting nothing.
+ */
+function warmUp(model: HandLandmarker): void {
+  const canvas = new OffscreenCanvas(64, 64);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no 2d context");
+  ctx.fillRect(0, 0, 64, 64);
+  const bitmap = canvas.transferToImageBitmap();
+  try {
+    model.detectForVideo(bitmap, 1);
+  } finally {
+    bitmap.close();
   }
 }
 

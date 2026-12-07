@@ -14,7 +14,9 @@
     "blocked": "Briefly locked",
     "returning": "Return time {{s}} s",
     "fps": "{{fps}} fps",
-    "cameraFps": "camera {{fps}} fps"
+    "cameraFps": "camera {{fps}} fps",
+    "handSearch_one": "looks for 1 hand",
+    "handSearch_other": "looks for {{count}} hands"
   },
   "hint": {
     "holdStill": "Hold your hand still for about 1 s",
@@ -298,6 +300,8 @@
     "dryRunHint": "Recognise gestures but do not send keys.",
     "events": "Show event list",
     "syncedVideo": "Picture in step with the skeleton",
+    "oneHand": "Look for a second hand only when one is raised",
+    "oneHandHint": "Faster: with one person in view and one hand up, the hand model stops searching the whole picture on every frame. A second hand raised at the same time is found up to about half a second later.",
     "syncedVideoHint": "Shows the analysed frames instead of the live camera, so the skeleton never trails the hand. Off: the live camera, with the skeleton a little behind.",
     "exportExtended": "Export extended",
     "lock": "Hide developer tools",

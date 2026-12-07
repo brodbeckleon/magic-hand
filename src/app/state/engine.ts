@@ -51,6 +51,8 @@ interface EngineStore {
   rate: RateMode;
   /** Frames per second the camera delivers (developer tools only; null = not measured). */
   cameraFps: number | null;
+  /** Hands the hand model looks for on the newest frame (developer tools only; null = not known). */
+  handSearch: number | null;
   delegate: Delegate | null;
   /** Inference runs in the vision worker (false: main-thread fallback). */
   worker: boolean;
@@ -69,6 +71,7 @@ export const useEngine = create<EngineStore>()((set) => ({
   inferenceMs: 0,
   rate: "watch",
   cameraFps: null,
+  handSearch: null,
   delegate: null,
   worker: false,
   recent: [],

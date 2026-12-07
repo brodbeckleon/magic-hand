@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures.ts";
 import { handObs } from "../support/landmarks.ts";
-import { open, updateSettings, waitLive } from "./helpers.ts";
+import { armsPose } from "../support/poses.ts";
+import { open, unlockDev, updateSettings, waitLive } from "./helpers.ts";
 
 test("shows the mirrored camera preview without any external request", async ({ page, externalRequests }) => {
   await open(page);
@@ -94,3 +95,34 @@ test("shows the analysed frames while a hand is tracked, the live video otherwis
 type SceneHooks = {
   __magicHand: { scene(f: unknown[] | null): void; benchStats(): { mode: string }; workerStats(): { cameraFrames: number } | null };
 };
+
+test("looks for one hand with one person and one hand up, for two once a second hand is raised", async ({ page }) => {
+  await open(page);
+  await waitLive(page);
+  await unlockDev(page);
+  const scene = (frames: unknown[] | null) => page.evaluate((f) => (window as never as OneHandHooks).__magicHand.scene(f as never), frames);
+  /** Whether the newest result came from the hand model that looks for one hand. */
+  const oneHand = () => page.evaluate(() => (window as never as OneHandHooks).__magicHand.workerStats()?.oneHand ?? false);
+  const hand = handObs({ cx: 320, cy: 300, scale: 40 });
+
+  // One person, arms down, one hand found: after the person is confirmed and 2 s without a reason
+  // for a second hand, the one-hand model runs.
+  await scene([{ hands: [hand], poses: [armsPose("down", "down")] }]);
+  await expect.poll(oneHand, { timeout: 20_000 }).toBe(true);
+  await expect(page.getByTestId("dev-hand-search")).toHaveText("looks for 1 hand");
+
+  // The other arm comes up with no hand found at it: both hands are looked for at once.
+  await scene([{ hands: [hand], poses: [armsPose("up", "down")] }]);
+  await expect.poll(oneHand, { timeout: 5_000 }).toBe(false);
+  await expect(page.getByTestId("dev-hand-search")).toHaveText("looks for 2 hands");
+
+  // Arm down again: back to one hand after the hold.
+  await scene([{ hands: [hand], poses: [armsPose("down", "down")] }]);
+  await expect.poll(oneHand, { timeout: 10_000 }).toBe(true);
+
+  // Developer switch off: always the usual model.
+  await updateSettings(page, { dev: { oneHand: false } });
+  await expect.poll(oneHand, { timeout: 5_000 }).toBe(false);
+});
+
+type OneHandHooks = { __magicHand: { scene(f: unknown[] | null): void; workerStats(): { oneHand: boolean } | null } };

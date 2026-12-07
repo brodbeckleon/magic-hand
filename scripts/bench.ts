@@ -9,16 +9,20 @@
 //   pnpm bench --camera-fps 20       frame rate of the fake camera (default 30, a typical webcam)
 //   pnpm bench --resolution 1280x720 camera resolution setting (default 640x480)
 //   pnpm bench --views bar --scenes empty,person --json out.json
+//   pnpm bench --camera-file hand.mjpeg  the camera shows this picture (.mjpeg or .y4m), e.g. a
+//                                        real hand, so the hand model tracks it
+//   pnpm bench --settings '{"dev":{"oneHand":false}}'  settings for the measurement
 //
 // Numbers are per second of wall time. CPU is the sum over Chromium's processes (renderer with
 // the vision worker, GPU, browser); main-thread times come from the page's Performance metrics.
 import { chromium, type Browser, type CDPSession, type Page } from "@playwright/test";
 import { spawn } from "node:child_process";
+import { resolve } from "node:path";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FrameObs } from "../src/core/types.ts";
 import { handObs } from "../tests/support/landmarks.ts";
-import { person } from "../tests/support/poses.ts";
+import { armsPose } from "../tests/support/poses.ts";
 
 const root = join(import.meta.dirname, "..");
 const args = process.argv.slice(2);
@@ -34,6 +38,8 @@ const sceneNames = opt("scenes", "empty,person,swipe").split(",") as SceneName[]
 const jsonOut = opt("json", "");
 const cameraFps = Number(opt("camera-fps", "30"));
 const resolution = opt("resolution", "640x480");
+const cameraFile = opt("camera-file", "");
+const settingsPatch = JSON.parse(opt("settings", "{}")) as object;
 const PORT = 1425;
 const URL = `http://127.0.0.1:${PORT}/?delegate=CPU`;
 
@@ -61,8 +67,9 @@ type SceneFrame = Pick<FrameObs, "hands" | "poses">;
 
 /** Looped scenes at 30 fps (normalised landmarks, any camera size). */
 function scene(name: SceneName): SceneFrame[] {
-  // Near the camera (shoulders 128 px of 640): far-away assistance would add model runs.
-  const presenter = [person(0.45, 0.12, 0.2)];
+  // Near the camera (shoulders 128 px of 640): far-away assistance would add model runs. Arms
+  // down: the scene's hand moves on its own, a raised wrist would not follow it.
+  const presenter = [armsPose("down", "down")];
   if (name === "empty") return [{ hands: [], poses: [] }];
   if (name === "person") return [{ hands: [], poses: presenter }];
   // Hold still (arms), swipe left, rest, swipe back: 3 s per loop.
@@ -118,6 +125,9 @@ async function measure(browser: Browser, browserCdp: CDPSession, view: "main" | 
     await page.waitForTimeout(1500);
     await page.getByTestId("status").waitFor({ timeout: 60_000 });
   }
+  if (Object.keys(settingsPatch).length) {
+    await page.evaluate((p) => (globalThis as unknown as Hooks).__magicHand.settings.getState().update(p), settingsPatch);
+  }
   if (view === "bar") {
     await page.getByTestId("present").click();
     await page.setViewportSize({ width: 380, height: 353 }); // pillSize("large") for a 4:3 camera
@@ -165,7 +175,8 @@ const server = spawn(join(root, "node_modules", ".bin", "vite"), ["--mode", "e2e
 const rows: Row[] = [];
 try {
   await waitForServer();
-  const browser = await chromium.launch({ args: [`--use-fake-device-for-media-stream=fps=${cameraFps}`, "--use-fake-ui-for-media-stream"] });
+  const fileArgs = cameraFile ? [`--use-file-for-fake-video-capture=${resolve(cameraFile)}`] : [];
+  const browser = await chromium.launch({ args: [`--use-fake-device-for-media-stream=fps=${cameraFps}`, "--use-fake-ui-for-media-stream", ...fileArgs] });
   const browserCdp = await browser.newBrowserCDPSession();
   for (const view of views) {
     for (const name of sceneNames) {
@@ -180,7 +191,7 @@ try {
 }
 
 const f1 = (v: number) => v.toFixed(1);
-console.log(`\n${seconds} s per scene after ${settle} s, ${cameraFps} fps camera at ${resolution}${pin ? ", rate pinned to every frame" : ""}; CPU in % of one core\n`);
+console.log(`\n${seconds} s per scene after ${settle} s, ${cameraFile ? `camera file ${cameraFile}` : `${cameraFps} fps camera`} at ${resolution}${pin ? ", rate pinned to every frame" : ""}${Object.keys(settingsPatch).length ? `, settings ${JSON.stringify(settingsPatch)}` : ""}; CPU in % of one core\n`);
 console.log("| view | scene | mode | analysed/s | skipped/s | dropped/s | model ms | main task ms/s | layout ms/s | style ms/s | CPU renderer | CPU GPU | CPU total |");
 console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const r of rows) {

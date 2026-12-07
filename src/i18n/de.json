@@ -14,7 +14,9 @@
     "blocked": "Kurz gesperrt",
     "returning": "Rückholzeit {{s}} s",
     "fps": "{{fps}} fps",
-    "cameraFps": "Kamera {{fps}} fps"
+    "cameraFps": "Kamera {{fps}} fps",
+    "handSearch_one": "sucht 1 Hand",
+    "handSearch_other": "sucht {{count}} Hände"
   },
   "hint": {
     "holdStill": "Hand ca. 1 s ruhig halten",
@@ -298,6 +300,8 @@
     "dryRunHint": "Gesten erkennen, aber keine Tasten senden.",
     "events": "Ereignisliste anzeigen",
     "syncedVideo": "Bild im Takt des Skeletts",
+    "oneHand": "Zweite Hand nur suchen, wenn sie erhoben ist",
+    "oneHandHint": "Schneller: Mit einer Person im Bild und einer erhobenen Hand durchsucht das Handmodell nicht mehr bei jedem Bild das ganze Bild. Eine gleichzeitig erhobene zweite Hand wird bis zu etwa einer halben Sekunde später gefunden.",
     "syncedVideoHint": "Zeigt die ausgewerteten Bilder statt der Live-Kamera, damit das Skelett nie hinter der Hand herläuft. Aus: Live-Kamera, das Skelett etwas verzögert.",
     "exportExtended": "Erweitert exportieren",
     "lock": "Entwicklerwerkzeuge ausblenden",

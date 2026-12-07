@@ -1,5 +1,6 @@
 import { localIsoTimestamp, toCsv, type LogEntry } from "../../core/log/csv.ts";
-import { GesturePipeline, type PipelineEvent, type PipelineSnapshot } from "../../core/pipeline/GesturePipeline.ts";
+import { GesturePipeline, limitPeople, type PipelineEvent, type PipelineSnapshot } from "../../core/pipeline/GesturePipeline.ts";
+import { nextTwoHandsAt, oneHandEnough, wantsSecondHand } from "../../core/pipeline/handCount.ts";
 import type { FrameObs } from "../../core/types.ts";
 import { platform } from "../../platform/index.ts";
 import { classifyCameraError, closeCamera, openCamera } from "../../vision/camera.ts";
@@ -166,6 +167,27 @@ export class Engine {
   /** numPoses last sent to the vision backend (null: a new backend, not sent yet). */
   private posesApplied: number | null = null;
   private fewPeopleSince = 0;
+  /** When a second hand was last wanted (see handCount.ts); one hand is enough some time after. */
+  private twoHandsAt = -Infinity;
+  /** Ask the vision backend for the one-hand model. */
+  private oneHand = false;
+
+  /**
+   * One person in view and no second hand raised: the hand model looks for one hand, so it stops
+   * searching the whole picture on every frame (about half its time). Decided on every analysed
+   * frame; the pose (every 0.4 s) tells whether a second hand came up.
+   */
+  private updateHandCount(input: FrameObs): void {
+    const frame = limitPeople(input, useSettings.getState().maxPeople);
+    let second: boolean | null = null;
+    if (frame.poses && this.personCount === 1) {
+      // Several poses (one of them a phantom not yet confirmed): no reason to save then.
+      const wrists = frame.hands.map((h) => h.landmarks[0]!);
+      second = frame.poses.length === 1 ? wantsSecondHand(frame.poses[0]!, wrists, frame.width / frame.height) : frame.poses.length > 1 ? true : null;
+    }
+    this.twoHandsAt = nextTwoHandsAt(this.twoHandsAt, { t: frame.t, persons: this.personCount, hands: frame.hands.length, second });
+    this.oneHand = useSettings.getState().dev.oneHand && oneHandEnough(this.twoHandsAt, frame.t);
+  }
 
   /**
    * MediaPipe re-runs palm detection on every frame while fewer hands are tracked than numHands, so
@@ -210,7 +232,9 @@ export class Engine {
     });
     if (plan.face) this.lastFaceAt = now;
     if (plan.pose) this.lastPoseAt = now;
-    return { zone: s.zone, fullFrame: this.fullFrameRequests > 0, wristCrops: this.wristCrops, ...plan };
+    // Several people (numHands 4) keep the usual model.
+    const oneHand = this.oneHand && this.numHands === 2;
+    return { zone: s.zone, fullFrame: this.fullFrameRequests > 0, wristCrops: this.wristCrops, oneHand, ...plan };
   }
 
   /** Closes the vision backend; the next start creates a fresh one (with 2 hands, see adaptNumHands). */
@@ -299,6 +323,8 @@ export class Engine {
     this.camFps = null;
     this.presenceReset = true; // a new source may run on a different clock (recordings)
     this.governor = null; // likewise: the rate starts over
+    this.twoHandsAt = -Infinity;
+    this.oneHand = false;
     source.start((frame, meta) => this.onFrame(frame, meta));
   }
 
@@ -550,6 +576,7 @@ export class Engine {
     this.wristCrops = snapshot.wristCrops;
     this.updateGovernor(frame.t, snapshot);
     this.adaptNumHands(frame.t);
+    this.updateHandCount(frame);
     this.frames.publish(snapshot);
     this.updateStats(frame.t, meta, snapshot.calibrated);
   }
@@ -678,7 +705,7 @@ export class Engine {
     if (!useSettings.getState().dev.unlocked) return;
     if (t - this.lastStatsAt > 0.25) {
       this.lastStatsAt = t;
-      s.set({ fps: this.fps, inferenceMs: meta.inferenceMs, cameraFps: this.camFps });
+      s.set({ fps: this.fps, inferenceMs: meta.inferenceMs, cameraFps: this.camFps, handSearch: this.workerStats?.oneHand ? 1 : this.numHands });
       const w = this.workerStats;
       useDev.getState().addSample({ fps: this.fps, handMs: w ? w.handMs : meta.inferenceMs, pipelineMs: w ? w.pipelineMs : meta.inferenceMs }, w?.dropped ?? 0);
     }
