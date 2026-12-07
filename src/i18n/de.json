@@ -44,7 +44,9 @@
   },
   "flash": {
     "next": "Nächste Folie",
-    "prev": "Vorherige Folie"
+    "prev": "Vorherige Folie",
+    "notSent": "{{cmd}} erkannt, nicht gesendet",
+    "notSentHint": "Magic Hand ist im Vordergrund. Klicke in deine Präsentation oder auf «Präsentieren»."
   },
   "error": {
     "denied": "Magic Hand darf die Kamera nicht verwenden.",
@@ -161,7 +163,7 @@
       "slow": "Zu langsam",
       "still": "Ruhig halten",
       "turn": "Nicht am Wort",
-      "otherHand": "Andere Hand ist aktiv",
+      "otherHand": "Nicht deine bevorzugte Hand",
       "notArmed": "Erst ruhig halten"
     }
   },

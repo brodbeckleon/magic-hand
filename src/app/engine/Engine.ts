@@ -609,10 +609,10 @@ export class Engine {
     };
     if (dev.dryRun || this.keySuppressions > 0) return finish();
     // With our own window focused the key would land in our UI (e.g. flip a segmented control):
-    // not sent, and not shown as a slide change. The "focus" hint tells the user to click the
-    // presentation.
-    if (platform.native && document.hasFocus()) {
-      this.emit("key_focus", { ...who, swipe: e.swipe });
+    // not sent and not a slide change. The swipe was recognised, though: the arrow says so, and
+    // that the key was not sent and why (key_focus carries the command).
+    if (platform.ownWindowFocused()) {
+      this.emit("key_focus", { ...who, swipe: e.swipe, command: e.command });
       this.addLog({ ereignis: "nicht_gesendet_fokus", richtung: e.command, wischrichtung, hand: e.side, person: e.person || undefined });
       return;
     }
@@ -620,7 +620,7 @@ export class Engine {
       // E.g. no Accessibility permission on macOS: not a slide change, so not counted as one,
       // but shown, so nobody waits for a slide that does not come.
       console.error("send_key failed", err);
-      this.emit("key_failed", { ...who, swipe: e.swipe });
+      this.emit("key_failed", { ...who, swipe: e.swipe, command: e.command });
       this.addLog({ ereignis: "taste_fehlgeschlagen", richtung: e.command, wischrichtung, hand: e.side, person: e.person || undefined });
     });
   }
@@ -642,14 +642,14 @@ export class Engine {
     };
     try {
       if ((await sendSlideKey(command, keyMapping, deps)) === "focus") {
-        this.emit("key_focus", { manual: true });
+        this.emit("key_focus", { manual: true, command });
         this.addLog({ ereignis: "nicht_gesendet_fokus", richtung: command });
         return;
       }
     } catch (err) {
       // E.g. no Accessibility permission on macOS.
       console.error(`send_key (${source}) failed`, err);
-      this.emit("key_failed", { manual: true });
+      this.emit("key_failed", { manual: true, command });
       this.addLog({ ereignis: "taste_fehlgeschlagen", richtung: command });
       return;
     }

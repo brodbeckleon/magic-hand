@@ -53,6 +53,8 @@ export interface Platform {
   setPauseShortcut(accelerator: string): Promise<void>;
   /** The app that currently receives keystrokes (null if unknown). */
   frontmostApp(): Promise<FrontApp | null>;
+  /** Our own window has the keyboard focus: a slide key sent now would land in Magic Hand itself. */
+  ownWindowFocused(): boolean;
   onTrayAction(fn: (action: TrayAction) => void): () => void;
   onPauseShortcut(fn: () => void): () => void;
 }
@@ -86,6 +88,7 @@ const native: Platform = {
   updateTray: (labels) => invoke("update_tray", { labels }),
   setPauseShortcut: (accelerator) => invoke("set_pause_shortcut", { accelerator }),
   frontmostApp: () => invoke("frontmost_app"),
+  ownWindowFocused: () => document.hasFocus(),
   onTrayAction: (fn) => subscribe<TrayAction>("tray-action", fn),
   onPauseShortcut: (fn) => subscribe<null>("shortcut-pause", () => fn()),
 };
@@ -138,6 +141,9 @@ const browser: Platform = {
   },
   // e2e tests set window.__frontmostApp to simulate another app in front.
   frontmostApp: async () => (window as unknown as { __frontmostApp?: FrontApp }).__frontmostApp ?? null,
+  // The browser preview sends no real keys, so its focus does not matter; e2e tests set
+  // window.__ownWindowFocused to play the installed app with its own window in front.
+  ownWindowFocused: () => (window as unknown as { __ownWindowFocused?: boolean }).__ownWindowFocused === true,
   onTrayAction: (fn) => {
     trayListeners.add(fn);
     return () => void trayListeners.delete(fn);

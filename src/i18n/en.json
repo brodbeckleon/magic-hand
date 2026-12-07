@@ -44,7 +44,9 @@
   },
   "flash": {
     "next": "Next slide",
-    "prev": "Previous slide"
+    "prev": "Previous slide",
+    "notSent": "{{cmd}} recognised, not sent",
+    "notSentHint": "Magic Hand is in front. Click into your presentation or on “Present”."
   },
   "error": {
     "denied": "Magic Hand is not allowed to use the camera.",
@@ -161,7 +163,7 @@
       "slow": "Too slow",
       "still": "Hold still",
       "turn": "Not your turn",
-      "otherHand": "Other hand is active",
+      "otherHand": "Not your preferred hand",
       "notArmed": "Hold still first"
     }
   },
