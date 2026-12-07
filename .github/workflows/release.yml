@@ -71,6 +71,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      # The models come from GCS, which sometimes drops the connection; fetch-models.ts skips
+      # files whose sha256 already matches, so a cache hit downloads nothing.
+      - uses: actions/cache@v4
+        with:
+          path: public/models
+          key: mediapipe-models-${{ hashFiles('scripts/fetch-models.ts') }}
       - run: pnpm install --frozen-lockfile
       # macOS: signed ad hoc (tauri.conf.json: signingIdentity "-"), no Apple secrets (docs/release.md).
       - name: build and upload

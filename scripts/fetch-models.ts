@@ -27,17 +27,42 @@ const sha256 = (buf: Uint8Array) => createHash("sha256").update(buf).digest("hex
 const outDir = join(import.meta.dirname, "..", "public", "models");
 mkdirSync(outDir, { recursive: true });
 
+// GCS sometimes closes the connection mid-download ("TypeError: terminated"), which failed CI
+// runs. Retried, as are 5xx/429 and truncated bodies (sha256 mismatch); other 4xx fail at once.
+const ATTEMPTS = 5;
+const TIMEOUT_MS = 120_000;
+
+class Permanent extends Error {}
+
+async function download(m: (typeof MODELS)[number]): Promise<Uint8Array> {
+  const res = await fetch(BASE + m.path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) {
+    const msg = `${m.file}: HTTP ${res.status}`;
+    throw res.status >= 500 || res.status === 429 ? new Error(msg) : new Permanent(msg);
+  }
+  const buf = new Uint8Array(await res.arrayBuffer());
+  const hash = sha256(buf);
+  if (hash !== m.sha256) throw new Error(`${m.file}: sha256 mismatch (got ${hash}, ${buf.length} bytes)`);
+  return buf;
+}
+
 for (const m of MODELS) {
   const target = join(outDir, m.file);
   if (existsSync(target) && sha256(readFileSync(target)) === m.sha256) {
     console.log(`ok       ${m.file}`);
     continue;
   }
-  const res = await fetch(BASE + m.path);
-  if (!res.ok) throw new Error(`${m.file}: HTTP ${res.status}`);
-  const buf = new Uint8Array(await res.arrayBuffer());
-  const hash = sha256(buf);
-  if (hash !== m.sha256) throw new Error(`${m.file}: sha256 mismatch (got ${hash})`);
+  let buf: Uint8Array | undefined;
+  for (let attempt = 1; !buf; attempt++) {
+    try {
+      buf = await download(m);
+    } catch (err) {
+      if (err instanceof Permanent || attempt === ATTEMPTS) throw err;
+      const delay = 1000 * 2 ** (attempt - 1);
+      console.warn(`retry    ${m.file} in ${delay / 1000}s (attempt ${attempt}/${ATTEMPTS} failed: ${String(err)})`);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
   writeFileSync(target, buf);
   console.log(`fetched  ${m.file} (${(buf.length / 1e6).toFixed(1)} MB)`);
 }
