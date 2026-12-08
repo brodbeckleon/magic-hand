@@ -97,7 +97,7 @@ export function useNativeIntegration(engine: Engine): void {
   useEffect(() => {
     const offTray = platform.onTrayAction((a) => {
       const ui = useUi.getState();
-      if (a === "prev" || a === "next") void engine.slideKey(a, "tray");
+      if (a === "prev" || a === "next") void engine.slideKey(a);
       else if (a === "pause") engine.togglePause();
       else if (a === "recalibrate") engine.recalibrate();
       else if (a === "toggle") ui.setPillHidden(!ui.pillHidden);

@@ -25,7 +25,6 @@ export function Pill() {
   const setPillHidden = useUi((s) => s.setPillHidden);
   const hidden = useUi((s) => s.pillHidden);
   const camera = useSettings((s) => s.pill.camera);
-  const keyMapping = useSettings((s) => s.keyMapping);
   const last = useRef<HTMLSpanElement>(null);
   const pill = useRef<HTMLDivElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
@@ -61,7 +60,7 @@ export function Pill() {
     };
     const offEvents = engine.events.subscribe((e) => {
       if (!pill.current) return;
-      // The arrow shows which way the hand moved; a slide button has none.
+      // The arrow shows which way the hand moved; a menu item has none.
       const arrow = (e.kind === "next" || e.kind === "prev") && e.swipe ? `${e.swipe === "left" ? "←" : "→"} ` : "";
       show(arrow + eventText(t, "pill.event", e));
       eventUntil = performance.now() + EVENT_SHOW_MS;
@@ -137,7 +136,7 @@ export function Pill() {
         )}
       </span>
       {state === "warning" ? (
-        // The keys would go to another app: neither swipes nor the slide buttons reach the slides.
+        // The keys would go to another app: neither swipes nor the menu items reach the slides.
         <div className="pill-text pill-warning" role="alert" data-testid="pill-focus-warning" data-tauri-drag-region>
           <strong data-tauri-drag-region>{t("pill.focusOther", { app: focus!.name })}</strong>
           <span className="pill-todo" data-tauri-drag-region>{t("pill.focusOtherHint")}</span>
@@ -150,17 +149,6 @@ export function Pill() {
       )}
       <RecBadge />
       {!platform.native && <span className="pill-preview" title={t("main.browserPreview")}>{t("main.preview")}</span>}
-      {/* Presenting without gestures: the same keys as a swipe, also paused or before arming. */}
-      <div className="pill-slides" role="group" aria-label={t("pill.slides")}>
-        {(["prev", "next"] as const).map((c) => (
-          <button key={c} className="icon-btn slide-btn" data-testid={`pill-${c}`}
-            aria-label={t(c === "prev" ? "pill.prevSlide" : "pill.nextSlide")}
-            title={t(c === "prev" ? "pill.prevSlideHint" : "pill.nextSlideHint", { key: t(`keys.${keyMapping}.${c}`) })}
-            onClick={() => void engine.slideKey(c, "bar")}>
-            <Icon name={c === "prev" ? "arrowLeft" : "arrowRight"} />
-          </button>
-        ))}
-      </div>
       {camera === "small" && <div className="pill-thumb-slot" data-tauri-drag-region />}
       <div className="pill-actions">
         <button
@@ -249,12 +237,12 @@ const GAP = 8;
 
 /**
  * Window size in logical pixels while presenting; the large camera keeps the camera's aspect ratio.
- * The slide buttons (2 × 34 px and a 10 px gap) and the larger state symbol (+10 px) made the bar
- * 90 px wider, so the status text keeps about as much room as before them (and before the Hide and
- * Quit buttons). The large camera grew by 70 px only: its bar was the roomiest.
+ * The bar has no slide buttons (they were dropped in 0.3.6: on macOS a click on the bar took the
+ * focus from the presentation; the keyboard and a clicker reach it directly). The larger state
+ * symbol keeps its +10 px, so the status text has about as much room as with the buttons.
  */
 export function pillSize(camera: PillCamera, aspect = 4 / 3): { width: number; height: number } {
-  if (camera === "off") return { width: 454, height: BAR_H };
-  if (camera === "small") return { width: 538, height: BAR_H };
+  if (camera === "off") return { width: 374, height: BAR_H };
+  if (camera === "small") return { width: 458, height: BAR_H };
   return { width: LARGE_W, height: Math.round((LARGE_W - 2 * GAP) / aspect) + 2 * GAP + BAR_H };
 }

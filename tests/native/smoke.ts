@@ -128,11 +128,11 @@ try {
 
   // Pill: the same window shrinks to a small always-on-top bar and comes back.
   const before = await wd<Rect>("GET", S("/window/rect"));
-  // Sizes from pillSize(): the bar without camera (with the slide buttons), and the large camera (4:3).
-  check("set_pill_mode(true)", "ok" in (await invoke("set_pill_mode", { pill: true, width: 454, height: 64 })));
+  // Sizes from pillSize(): the bar without camera, and the large camera (4:3).
+  check("set_pill_mode(true)", "ok" in (await invoke("set_pill_mode", { pill: true, width: 374, height: 64 })));
   await sleep(800);
   const pill = await wd<Rect>("GET", S("/window/rect"));
-  check("window is pill-sized", Math.abs(pill.width - 454) < 40 && Math.abs(pill.height - 64) < 40, JSON.stringify(pill));
+  check("window is pill-sized", Math.abs(pill.width - 374) < 40 && Math.abs(pill.height - 64) < 40, JSON.stringify(pill));
   // Large floating camera (pillSize("large") for a 4:3 camera).
   await invoke("set_pill_mode", { pill: true, width: 450, height: 406 });
   await sleep(800);
@@ -155,20 +155,13 @@ try {
   const after = await wd<Rect>("GET", S("/window/rect"));
   check("window size restored", Math.abs(after.width - before.width) < 40 && Math.abs(after.height - before.height) < 40, `${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
 
-  // Presenting without gestures: the bar's "Next slide" button sends a real keystroke (Linux has no
-  // frontmost app to ask, so the key goes straight to the focused window, like send_key above).
+  // Presenting: the bar shows and has no slide buttons (the keyboard and a clicker reach the
+  // presentation directly; the tray items above send real keys without the bar).
   const present = await find("[data-testid=present]", 5000);
   if (present) {
     await wd("POST", S(`/element/${present}/click`), {});
-    const nextBtn = await find("[data-testid=pill-next]");
-    check("presenting bar has the slide buttons", !!nextBtn && !!(await find("[data-testid=pill-prev]", 1000)));
-    if (nextBtn) {
-      await exec("window.__keys = []");
-      await wd("POST", S(`/element/${nextBtn}/click`), {});
-      await sleep(800);
-      const k = await exec<string[]>("return window.__keys");
-      check("the bar's Next slide button sends a real key (ArrowRight)", k.includes("ArrowRight"), `keys=${JSON.stringify(k)}`);
-    }
+    check("presenting shows the bar", !!(await find("[data-testid=pill-pause]")));
+    check("the bar has no slide buttons", !(await find("[data-testid=pill-next]", 500)));
     const expand = await find("[data-testid=pill-expand]", 2000);
     if (expand) await wd("POST", S(`/element/${expand}/click`), {});
     await sleep(800);

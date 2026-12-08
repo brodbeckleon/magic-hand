@@ -629,11 +629,12 @@ export class Engine {
   }
 
   /**
-   * Previous / next slide with a button (presenting bar, tray menu): the way to present without
-   * gestures. Works while paused and before calibration (no camera needed), sends the same keys as
-   * a swipe (keyMapping), and hands the focus back to the presentation first if needed.
+   * Previous / next slide from the tray menu (menu bar on macOS). Works while paused and before
+   * calibration (no camera needed), sends the same keys as a swipe (keyMapping), and hands the focus
+   * back to the presentation first if needed. The bar has no such buttons: on macOS a click on it
+   * took the focus from the presentation; the keyboard and a clicker reach it directly.
    */
-  async slideKey(command: Command, source: "bar" | "tray"): Promise<void> {
+  async slideKey(command: Command): Promise<void> {
     const { dev, keyMapping, sound } = useSettings.getState();
     // Dry run: everything as usual, only no key leaves the app.
     const deps: SlideKeyDeps = dev.dryRun ? { ...this.keyDeps(), sendKey: async () => undefined } : this.keyDeps();
@@ -645,7 +646,7 @@ export class Engine {
       }
     } catch (err) {
       // E.g. no Accessibility permission on macOS.
-      console.error(`send_key (${source}) failed`, err);
+      console.error("send_key (tray) failed", err);
       this.emit("key_failed", { manual: true, command });
       this.addLog({ ereignis: "taste_fehlgeschlagen", richtung: command });
       return;

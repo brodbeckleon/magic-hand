@@ -8,7 +8,8 @@ Presenter-Klicker. Desktop-App für **macOS und Windows** (Linux experimentell);
   Keynote, Google Slides oder einem PDF-Viewer.
 - **Erklärgesten werden ignoriert**: langsame, kurze oder steile Bewegungen lösen nichts aus.
 - **Schwebendes Kamerabild** beim Präsentieren: zeigt, ob die Hand erkannt wird.
-- **Auch ohne Gesten**: Tasten «Vorherige Folie» und «Nächste Folie» in der Leiste und im Menü.
+- **Auch ohne Gesten**: Pfeiltasten der Tastatur und ein Presenter-Klicker gehen immer, dazu «Vorherige
+  Folie» und «Nächste Folie» im Menü.
 - **Mehrere Vortragende**: per Handzeichen übernehmen oder automatisch nach Sprechen und Bewegung.
 - **Auch auf Distanz**: hilft, wenn man weit von der Kamera entfernt steht.
 - **Privat**: keine Bilder werden gespeichert oder gesendet, die App braucht kein Internet.
@@ -144,7 +145,7 @@ Links in der Leiste zeigt ein farbiges Symbol mit Text den **Zustand auf einen B
 | gelb, Hand | «Hand ruhig halten» | Gesten noch nicht aktiv: Hand ca. 1 s ruhig halten |
 | türkiser Ring, Haken | «Bereit» | Gesten aktiv, gerade keine Hand im Bild |
 | grün, Hand | «Bereit» · «Hand erkannt» | Gesten aktiv, Hand wird erkannt |
-| grau, Pause | «Pausiert» | Kamera aus; die Folientasten funktionieren weiter |
+| grau, Pause | «Pausiert» | Kamera aus; Pfeiltasten und Klicker funktionieren weiter |
 | gelb, Warndreieck, gelber Rahmen | **«Tasten gehen an: …»** | Eine andere App ist im Vordergrund: **in die Präsentation klicken** |
 
 #### Ohne Gesten präsentieren
@@ -152,20 +153,20 @@ Links in der Leiste zeigt ein farbiges Symbol mit Text den **Zustand auf einen B
 Die Folien lassen sich jederzeit auch ohne Gesten wechseln, z.B. wenn die Erkennung im Raum
 nicht zuverlässig ist:
 
-- **Tasten «Vorherige Folie» (←) und «Nächste Folie» (→)** in der Leiste,
-- dieselben zwei Einträge im **Menü des Magic-Hand-Symbols** (Menüleiste bzw. Infobereich).
+- **Pfeiltasten der Tastatur** oder ein **Presenter-Klicker**: Sie gehen direkt an die
+  Präsentation, an Magic Hand vorbei, und funktionieren deshalb immer, auch **in der Pause**,
+  **bevor eine Hand kalibriert ist** und bei **ausgeblendeter Leiste**.
+- **«Vorherige Folie» / «Nächste Folie» im Menü des Magic-Hand-Symbols** (Menüleiste bzw.
+  Infobereich). Sie senden dieselben Tasten wie eine Wischgeste (Einstellung **Gesendete Tasten**:
+  Pfeiltasten oder Bild auf/ab).
 
-Sie senden dieselben Tasten wie eine Wischgeste (Einstellung **Gesendete Tasten**: Pfeiltasten
-oder Bild auf/ab), funktionieren auch **in der Pause** und **bevor eine Hand kalibriert ist**,
-und die Präsentation bleibt im Vordergrund: Hat Magic Hand durch den Klick den Fokus bekommen,
-gibt es ihn zuerst an die Präsentation zurück und sendet die Taste erst dann.
+Die Leiste selbst hat seit 0.3.6 keine Folientasten mehr: Unter macOS nahm ein Klick darauf der
+Präsentation den Fokus, statt die Folie zu wechseln.
 
 Die Leiste hat diese Tasten:
 
 | Taste | Was sie macht |
 |-------|---------------|
-| **←** Vorherige Folie | Sendet die Taste für die vorherige Folie (auch ohne Gesten, in der Pause) |
-| **→** Nächste Folie | Sendet die Taste für die nächste Folie (auch ohne Gesten, in der Pause) |
 | **Pause** / **Fortsetzen** | Kamera aus bzw. wieder an |
 | **Ausblenden** (Auge) | Leiste unsichtbar und durchklickbar, Gesten laufen weiter |
 | **Fenster öffnen** | Zurück zum normalen Fenster |

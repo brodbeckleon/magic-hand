@@ -34,7 +34,7 @@ test("symbol and label show not armed, hand seen, active and paused", async ({ p
   await page.getByTestId("pill-pause").click();
   await expect(badge).toHaveAttribute("data-state", "paused");
   await expect(label).toHaveText("Paused");
-  await expect(status).toHaveText("Gestures off. The arrow buttons still work.");
+  await expect(status).toHaveText("Gestures off. Your arrow keys and clicker still work.");
   // Live regions stay for screen readers.
   await expect(status).toHaveAttribute("aria-live", "polite");
   await expect(label).toHaveAttribute("aria-live", "polite");
