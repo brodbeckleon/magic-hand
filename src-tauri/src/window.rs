@@ -288,8 +288,12 @@ mod platform {
 
     pub fn yield_focus<R: Runtime>(_w: &WebviewWindow<R>) {
         if let Some(mtm) = MainThreadMarker::new() {
-            // Deactivating hands key focus to the previously active app (the presentation).
-            NSApplication::sharedApplication(mtm).deactivate();
+            let app = NSApplication::sharedApplication(mtm);
+            // Deactivating hands key focus to the previously active app (the presentation). Only
+            // if we have it: the presentation may already be in front.
+            if app.isActive() {
+                app.deactivate();
+            }
         }
     }
 }
@@ -299,10 +303,11 @@ mod platform {
     use tauri::{Runtime, WebviewWindow};
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+    use windows::Win32::System::Threading::GetCurrentProcessId;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GW_HWNDNEXT, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW, GetWindowRect, IsIconic,
-        IsWindowVisible, SetForegroundWindow, SetWindowLongPtrW, WS_EX_NOACTIVATE,
-        WS_EX_TOOLWINDOW,
+        GW_HWNDNEXT, GWL_EXSTYLE, GetForegroundWindow, GetWindow, GetWindowLongPtrW, GetWindowRect,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
+        SetWindowLongPtrW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     };
 
     /// Clicking a WS_EX_NOACTIVATE window does not take focus from the presentation.
@@ -333,12 +338,20 @@ mod platform {
             && cloaked != 0
     }
 
-    /// Activates the next visible, normal top-level window below ours in the z-order.
+    /// Activates the next visible, normal top-level window below ours in the z-order, if one of
+    /// our windows (the bar, the tray menu) is in front. Otherwise the presentation already has
+    /// the focus: clicking the bar does not take it (WS_EX_NOACTIVATE), and activating the window
+    /// below the bar could hand it to some other app.
     pub fn yield_focus<R: Runtime>(w: &WebviewWindow<R>) {
         let Ok(ours) = w.hwnd() else { return };
         // SAFETY: we only read window properties and activate a window; all handles come from
         // the system's z-order list.
         unsafe {
+            let mut front_pid = 0u32;
+            GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut front_pid));
+            if front_pid != GetCurrentProcessId() {
+                return;
+            }
             let mut next: HWND = ours;
             while let Ok(h) = GetWindow(next, GW_HWNDNEXT) {
                 if h.is_invalid() {
