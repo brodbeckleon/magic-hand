@@ -72,7 +72,7 @@ export function HintHost() {
         if (useUi.getState().view === "main") show("focus");
         return;
       }
-      // Slide buttons hand the focus back themselves and are not swipes.
+      // Slide menu items hand the focus back themselves and are not swipes.
       if ((e.kind !== "next" && e.kind !== "prev") || e.manual) return;
       // A sent key went to another app (Magic Hand in front gives key_focus instead, see above).
       if (++triggers >= 3) show("present");

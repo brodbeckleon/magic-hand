@@ -38,7 +38,7 @@ export const useStudy = create<StudyStore>()((set, get) => ({
       if (s.phase.kind === "done") finish();
     };
     const offEvents = engine.events.subscribe((e) => {
-      // Slide buttons are not gestures: they do not count in the study.
+      // Slide menu items are not gestures: they do not count in the study.
       if ((e.kind !== "next" && e.kind !== "prev") || e.manual) return;
       const before = s.trials.length;
       s.trigger(now(), e.kind, { reactionMs: e.reactionMs, detectMs: e.detectMs });

@@ -149,12 +149,9 @@
       "ignored_uncalibrated": "Noch nicht aktiv: zuerst Hand 1 s ruhig halten"
     },
     "takeover": "Übernehmen: {{p}} %",
-    "slides": "Folien wechseln",
     "prevSlide": "Vorherige Folie",
     "nextSlide": "Nächste Folie",
-    "prevSlideHint": "Vorherige Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
-    "nextSlideHint": "Nächste Folie (sendet {{key}}). Geht ohne Gesten, auch in der Pause.",
-    "pausedHint": "Gesten aus. Die Pfeiltasten gehen weiter."
+    "pausedHint": "Gesten aus. Pfeiltasten und Klicker gehen weiter."
   },
   "overlay": {
     "controls": "Wechselt die Folien",
@@ -364,6 +361,7 @@
     "dirRight": "rechts",
     "tipsTitle": "Gut zu wissen",
     "tip1": "Langsame oder schräge Bewegungen beim Erklären werden ignoriert.",
+    "tipKeys": "Die Pfeiltasten deiner Tastatur und ein Präsentations-Klicker funktionieren immer, zusätzlich zu Magic Hand: beim Präsentieren, bei pausierten Gesten und bei ausgeblendeter Leiste. Sie gehen direkt an deine Präsentation.",
     "tip2": "Wische mit offener Hand (Finger gestreckt). Eine Faust oder ein Klicker in der Hand wechseln keine Folien; das lässt sich in den Einstellungen abschalten.",
     "tip3": "Mit {{shortcut}} pausierst du jederzeit, auch während der Präsentation.",
     "tip3Bar": "Pausieren kannst du beim Präsentieren jederzeit mit der Taste auf der Leiste ({{shortcut}} verwendet eine andere App).",
@@ -608,15 +606,5 @@
     "falseTriggers": "Fehlauslösungen",
     "reaction": "Reaktion p50 / p95",
     "export": "Als CSV speichern"
-  },
-  "keys": {
-    "arrows": {
-      "prev": "←",
-      "next": "→"
-    },
-    "page": {
-      "prev": "Bild ↑",
-      "next": "Bild ↓"
-    }
   }
 }

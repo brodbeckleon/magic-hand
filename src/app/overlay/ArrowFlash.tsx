@@ -31,7 +31,7 @@ export function ArrowFlash() {
     };
   }, [engine]);
 
-  // A slide button has no hand to follow: next points right, previous left.
+  // A slide menu item has no hand to follow: next points right, previous left.
   const command = flash?.kind === "key_focus" ? flash.command : flash?.kind;
   const dir = flash?.swipe ? (flash.swipe === "left" ? -1 : 1) : command === "prev" ? -1 : 1;
   const notSent = flash?.kind === "key_focus";

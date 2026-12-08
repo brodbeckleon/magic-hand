@@ -80,6 +80,7 @@ function GettingStarted() {
         <h3>{t("help.tipsTitle")}</h3>
         <ul>
           <li>{t("help.tip1")}</li>
+          <li data-testid="help-tip-keys">{t("help.tipKeys")}</li>
           <li>{t("help.tip2")}</li>
           <li>{t(shortcutOk ? "help.tip3" : "help.tip3Bar", { shortcut })}</li>
           <li>{t("help.tip4")}</li>

@@ -149,12 +149,9 @@
       "ignored_uncalibrated": "Not active yet: hold your hand still for 1 s first"
     },
     "takeover": "Taking over: {{p}} %",
-    "slides": "Change slides",
     "prevSlide": "Previous slide",
     "nextSlide": "Next slide",
-    "prevSlideHint": "Previous slide (sends {{key}}). Works without gestures, also paused.",
-    "nextSlideHint": "Next slide (sends {{key}}). Works without gestures, also paused.",
-    "pausedHint": "Gestures off. The arrow buttons still work."
+    "pausedHint": "Gestures off. Your arrow keys and clicker still work."
   },
   "overlay": {
     "controls": "Controls the slides",
@@ -364,6 +361,7 @@
     "dirRight": "right",
     "tipsTitle": "Good to know",
     "tip1": "Slow or diagonal movements while explaining are ignored.",
+    "tipKeys": "The arrow keys on your keyboard and a presenter clicker always work alongside Magic Hand: while presenting, while gestures are paused and while the bar is hidden. They go straight to your presentation.",
     "tip2": "Swipe with an open hand (fingers stretched). A fist or a clicker in your hand does not change slides; you can switch this off in the preferences.",
     "tip3": "Press {{shortcut}} to pause at any time, even during the presentation.",
     "tip3Bar": "Pause at any time with the button on the bar while presenting ({{shortcut}} is used by another app).",
@@ -608,15 +606,5 @@
     "falseTriggers": "False triggers",
     "reaction": "Reaction p50 / p95",
     "export": "Save as CSV"
-  },
-  "keys": {
-    "arrows": {
-      "prev": "←",
-      "next": "→"
-    },
-    "page": {
-      "prev": "Page Up",
-      "next": "Page Down"
-    }
   }
 }

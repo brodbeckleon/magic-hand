@@ -4,7 +4,7 @@ import type { PipelineSnapshot } from "../../core/pipeline/GesturePipeline.ts";
 /**
  * The state the presenting bar shows at a glance (coloured symbol, icon and label, never colour
  * alone). "warning": the slide keys would go to another app, which wins over everything else,
- * because then neither swipes nor the slide buttons reach the presentation. Whether a hand is seen
+ * because then neither swipes nor the menu items reach the presentation. Whether a hand is seen
  * is shown on top of "calibrating" / "active", frame by frame (data-seen).
  */
 export type PillState = "paused" | "calibrating" | "active" | "warning";

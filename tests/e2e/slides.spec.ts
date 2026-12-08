@@ -1,54 +1,22 @@
-// Presenting without gestures (M4): previous / next slide from the bar and from the tray menu.
+// Presenting without gestures (M4): the keyboard and a clicker always work (they go straight to the
+// presentation), and the tray menu has previous / next slide. The bar has no slide buttons (0.3.6).
 import { expect, test } from "./fixtures.ts";
 import { open, sentKeys, trayAction, updateSettings, waitLive } from "./helpers.ts";
 
-const sentMappings = (page: import("@playwright/test").Page) =>
-  page.evaluate(() => (window as unknown as { __sentKeyMappings: string[] }).__sentKeyMappings.slice());
+test("the bar has no slide buttons; the help says the keyboard and a clicker always work", async ({ page }) => {
+  // On macOS a click on the bar took the focus from the presentation instead of changing the slide.
+  await open(page);
+  await waitLive(page);
+  await page.getByTestId("present").click();
+  await expect(page.getByTestId("pill")).toBeVisible();
+  await expect(page.locator(".pill button")).toHaveCount(4); // pause, hide, open, quit
+  await expect(page.getByTestId("pill-next")).toHaveCount(0);
+  await page.getByTestId("pill-pause").click();
+  await expect(page.getByTestId("pill-status")).toHaveText("Gestures off. Your arrow keys and clicker still work.");
 
-test.describe("slide buttons", () => {
-  test.beforeEach(async ({ page }) => {
-    await open(page);
-    await waitLive(page);
-    await page.getByTestId("present").click();
-    await expect(page.getByTestId("pill")).toBeVisible();
-  });
-
-  test("send the same keys as a swipe, before calibration and while paused", async ({ page }) => {
-    const pill = page.getByTestId("pill");
-    await expect(pill).toContainText("Hold your hand still"); // no hand armed yet
-    await page.getByTestId("pill-next").click();
-    await expect.poll(() => sentKeys(page)).toEqual(["next"]);
-    await expect(page.getByTestId("pill-status")).toHaveText("Next slide");
-
-    await page.getByTestId("pill-pause").click();
-    await expect(pill).toContainText("Paused");
-    await page.getByTestId("pill-prev").click();
-    await expect.poll(() => sentKeys(page)).toEqual(["next", "prev"]);
-
-    // "Keys sent" in the preferences applies to the buttons too.
-    await updateSettings(page, { keyMapping: "page" });
-    await page.getByTestId("pill-next").click();
-    await expect.poll(() => sentMappings(page)).toEqual(["arrows", "arrows", "page"]);
-    await expect(page.getByTestId("pill-next")).toHaveAttribute("title", /Page Down/);
-  });
-
-  test("are labelled, reachable with the keyboard and show the focus", async ({ page }) => {
-    const prev = page.getByTestId("pill-prev");
-    const next = page.getByTestId("pill-next");
-    await expect(prev).toHaveAttribute("aria-label", "Previous slide");
-    await expect(next).toHaveAttribute("aria-label", "Next slide");
-    await expect(page.getByRole("group", { name: "Change slides" })).toBeVisible();
-
-    // Reach it with Tab, as a keyboard user would (the first focusable element of the bar).
-    for (let i = 0; i < 12 && !(await prev.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
-    await expect(prev).toBeFocused();
-    await expect(prev).toHaveCSS("outline-style", "solid"); // visible focus ring
-    await page.keyboard.press("Enter");
-    await page.keyboard.press("Tab");
-    await expect(next).toBeFocused();
-    await page.keyboard.press("Space");
-    await expect.poll(() => sentKeys(page)).toEqual(["prev", "next"]);
-  });
+  await page.getByTestId("pill-expand").click();
+  await page.getByTestId("open-help").click();
+  await expect(page.getByTestId("help-tip-keys")).toContainText("The arrow keys on your keyboard and a presenter clicker always work");
 });
 
 test("the tray menu changes slides too, also outside the bar", async ({ page }) => {
@@ -62,25 +30,22 @@ test("the tray menu changes slides too, also outside the bar", async ({ page }) 
 test.describe("in German", () => {
   test.use({ locale: "de-CH" });
 
-  test("the slide buttons are named Vorherige / Nächste Folie", async ({ page }) => {
+  test("Hilfe: Pfeiltasten und Klicker gehen immer", async ({ page }) => {
     await open(page);
     await waitLive(page);
-    await page.getByTestId("present").click();
-    await expect(page.getByTestId("pill-prev")).toHaveAttribute("aria-label", "Vorherige Folie");
-    await expect(page.getByTestId("pill-next")).toHaveAttribute("aria-label", "Nächste Folie");
-    await page.getByTestId("pill-next").click();
-    await expect(page.getByTestId("pill-status")).toHaveText("Nächste Folie");
+    await page.getByTestId("open-help").click();
+    await expect(page.getByTestId("help-tip-keys")).toContainText("Die Pfeiltasten deiner Tastatur und ein Präsentations-Klicker funktionieren immer");
   });
 });
 
-test.describe("bar layout with the slide buttons", () => {
+test.describe("bar layout", () => {
   for (const camera of ["off", "small", "large"] as const) {
     test(`every button fits and leaves the status text room (camera ${camera})`, async ({ page }) => {
       await open(page);
       await waitLive(page);
       await updateSettings(page, { pill: { camera } });
       // The window size the native shell gives the bar (pillSize, 4:3 camera).
-      const size = { off: { width: 454, height: 64 }, small: { width: 538, height: 64 }, large: { width: 450, height: 406 } }[camera];
+      const size = { off: { width: 374, height: 64 }, small: { width: 458, height: 64 }, large: { width: 450, height: 406 } }[camera];
       await page.getByTestId("present").click();
       await page.setViewportSize(size);
       await expect(page.getByTestId("pill")).toBeVisible();
@@ -93,13 +58,13 @@ test.describe("bar layout with the slide buttons", () => {
           preview: document.querySelector(".pill-preview") ? r(document.querySelector(".pill-preview")!).w + 10 : 0,
         };
       });
-      expect(boxes.buttons.map((b) => b.id)).toEqual(["pill-prev", "pill-next", "pill-pause", "pill-hide", "pill-expand", "pill-quit"]);
+      expect(boxes.buttons.map((b) => b.id)).toEqual(["pill-pause", "pill-hide", "pill-expand", "pill-quit"]);
       for (const b of boxes.buttons) {
         expect(b.x, b.id).toBeGreaterThanOrEqual(0);
         expect(b.x + b.w, b.id).toBeLessThanOrEqual(size.width);
         expect(b.x, `${b.id} overlaps the status text`).toBeGreaterThanOrEqual(boxes.text.x + boxes.text.w);
       }
-      // About as much room for the status as before the slide buttons (~160 px in the installed app).
+      // About as much room for the status as with the slide buttons (~160 px in the installed app).
       expect(boxes.text.w + boxes.preview).toBeGreaterThanOrEqual(150);
     });
   }

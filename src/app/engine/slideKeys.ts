@@ -23,9 +23,9 @@ const FOCUS_POLL_MS = 50;
  * and on Windows, and then every swipe was dropped while the keyboard worked fine.
  *
  * `yieldFirst`: if Magic Hand is in front, give the focus back to the presentation, wait for it and
- * send then. For the slide buttons (clicking the bar activates Magic Hand on macOS, the tray menu on
- * Windows) and for swipes while presenting. Off for swipes in the main window: there Magic Hand in
- * front is what the user is looking at, and the key would land in its own UI.
+ * send then. For the tray menu's slide items (on Windows the tray menu activates Magic Hand) and for
+ * swipes while presenting (someone just clicked the bar). Off for swipes in the main window: there
+ * Magic Hand in front is what the user is looking at, and the key would land in its own UI.
  */
 export async function sendSlideKey(
   command: Command,
