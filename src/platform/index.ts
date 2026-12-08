@@ -51,10 +51,12 @@ export interface Platform {
   updateTray(labels: TrayLabels): Promise<void>;
   /** Registers the global pause shortcut ("" disables it). Rejects if it is invalid or taken. */
   setPauseShortcut(accelerator: string): Promise<void>;
-  /** The app that currently receives keystrokes (null if unknown). */
+  /**
+   * The app that currently receives keystrokes (null if unknown), as the operating system sees it.
+   * The only reliable answer to "would a key land in Magic Hand itself?": document.hasFocus() can
+   * stay true after a click into the presentation.
+   */
   frontmostApp(): Promise<FrontApp | null>;
-  /** Our own window has the keyboard focus: a slide key sent now would land in Magic Hand itself. */
-  ownWindowFocused(): boolean;
   onTrayAction(fn: (action: TrayAction) => void): () => void;
   onPauseShortcut(fn: () => void): () => void;
 }
@@ -88,7 +90,6 @@ const native: Platform = {
   updateTray: (labels) => invoke("update_tray", { labels }),
   setPauseShortcut: (accelerator) => invoke("set_pause_shortcut", { accelerator }),
   frontmostApp: () => invoke("frontmost_app"),
-  ownWindowFocused: () => document.hasFocus(),
   onTrayAction: (fn) => subscribe<TrayAction>("tray-action", fn),
   onPauseShortcut: (fn) => subscribe<null>("shortcut-pause", () => fn()),
 };
@@ -133,17 +134,19 @@ const browser: Platform = {
   quitApp: async () => {
     (window as BrowserRecord).__quit = true;
   },
-  yieldFocus: async () => {},
+  // e2e tests set window.__appBehind: giving the focus away brings it to the front, as the
+  // presentation behind the bar would.
+  yieldFocus: async () => {
+    const w = window as unknown as { __frontmostApp?: FrontApp; __appBehind?: FrontApp };
+    if (w.__appBehind) w.__frontmostApp = w.__appBehind;
+  },
   updateTray: async () => {},
   // e2e tests set window.__shortcutTaken to simulate another app owning the shortcut.
   setPauseShortcut: async () => {
     if ((window as unknown as { __shortcutTaken?: boolean }).__shortcutTaken) throw new Error("shortcut taken");
   },
-  // e2e tests set window.__frontmostApp to simulate another app in front.
+  // e2e tests set window.__frontmostApp to simulate another app in front, or Magic Hand itself.
   frontmostApp: async () => (window as unknown as { __frontmostApp?: FrontApp }).__frontmostApp ?? null,
-  // The browser preview sends no real keys, so its focus does not matter; e2e tests set
-  // window.__ownWindowFocused to play the installed app with its own window in front.
-  ownWindowFocused: () => (window as unknown as { __ownWindowFocused?: boolean }).__ownWindowFocused === true,
   onTrayAction: (fn) => {
     trayListeners.add(fn);
     return () => void trayListeners.delete(fn);

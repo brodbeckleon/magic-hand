@@ -21,10 +21,11 @@ import { Recorder, readRecordingFile } from "../debug/Recorder.ts";
 import { useDev } from "../state/dev.ts";
 import { useEngine, type UiEvent, type UiEventKind } from "../state/engine.ts";
 import { useSettings, type Settings } from "../state/settings.ts";
+import { useUi } from "../state/ui.ts";
 import { playCue } from "../sound.ts";
 import { overlayVisibleNow } from "../overlay/svg.ts";
 import { FrameBus } from "./FrameBus.ts";
-import { sendSlideKey } from "./slideKeys.ts";
+import { sendSlideKey, type SlideKeyDeps } from "./slideKeys.ts";
 import type { Command } from "../../core/types.ts";
 
 const clock = () => new Date().toLocaleTimeString("de-CH", { hour12: false });
@@ -608,15 +609,17 @@ export class Engine {
       });
     };
     if (dev.dryRun || this.keySuppressions > 0) return finish();
-    // With our own window focused the key would land in our UI (e.g. flip a segmented control):
-    // not sent and not a slide change. The swipe was recognised, though: the arrow says so, and
-    // that the key was not sent and why (key_focus carries the command).
-    if (platform.ownWindowFocused()) {
+    // Magic Hand itself in front (the operating system says so, see sendSlideKey): while presenting
+    // (someone just clicked the bar) the focus goes back to the presentation first, like for the
+    // slide buttons. In the main window the key would land in our UI (e.g. flip a segmented
+    // control): not sent and not a slide change. The swipe was recognised, though: the arrow says
+    // so, and that the key was not sent and why (key_focus carries the command).
+    const yieldFirst = useUi.getState().view === "pill";
+    sendSlideKey(e.command, keyMapping, this.keyDeps(), { yieldFirst }).then((sent) => {
+      if (sent === "sent") return finish();
       this.emit("key_focus", { ...who, swipe: e.swipe, command: e.command });
       this.addLog({ ereignis: "nicht_gesendet_fokus", richtung: e.command, wischrichtung, hand: e.side, person: e.person || undefined });
-      return;
-    }
-    platform.sendKey(e.command, keyMapping).then(finish, (err) => {
+    }, (err) => {
       // E.g. no Accessibility permission on macOS: not a slide change, so not counted as one,
       // but shown, so nobody waits for a slide that does not come.
       console.error("send_key failed", err);
@@ -632,16 +635,10 @@ export class Engine {
    */
   async slideKey(command: Command, source: "bar" | "tray"): Promise<void> {
     const { dev, keyMapping, sound } = useSettings.getState();
-    const deps = {
-      native: platform.native,
-      frontmostApp: () => platform.frontmostApp(),
-      yieldFocus: () => platform.yieldFocus(),
-      // Dry run: everything as usual, only no key leaves the app.
-      sendKey: dev.dryRun ? async () => undefined : (c: Command, m: typeof keyMapping) => platform.sendKey(c, m),
-      sleep: (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms)),
-    };
+    // Dry run: everything as usual, only no key leaves the app.
+    const deps: SlideKeyDeps = dev.dryRun ? { ...this.keyDeps(), sendKey: async () => undefined } : this.keyDeps();
     try {
-      if ((await sendSlideKey(command, keyMapping, deps)) === "focus") {
+      if ((await sendSlideKey(command, keyMapping, deps, { yieldFirst: true })) === "focus") {
         this.emit("key_focus", { manual: true, command });
         this.addLog({ ereignis: "nicht_gesendet_fokus", richtung: command });
         return;
@@ -656,6 +653,15 @@ export class Engine {
     if (sound) playCue(command);
     this.emit(command, { manual: true });
     this.addLog({ ereignis: "manuell", richtung: command });
+  }
+
+  private keyDeps(): SlideKeyDeps {
+    return {
+      frontmostApp: () => platform.frontmostApp(),
+      yieldFocus: () => platform.yieldFocus(),
+      sendKey: (c, m) => platform.sendKey(c, m),
+      sleep: (ms) => new Promise<void>((r) => window.setTimeout(r, ms)),
+    };
   }
 
   private emit(kind: UiEventKind, extra: Partial<UiEvent> = {}): void {

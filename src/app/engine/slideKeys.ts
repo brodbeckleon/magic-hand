@@ -4,8 +4,7 @@ import type { KeyMapping } from "../../platform/index.ts";
 
 /** What sendSlideKey needs from the platform (tests pass fakes). */
 export interface SlideKeyDeps {
-  /** Native shell: keys go to the frontmost app (the browser stand-in only records them). */
-  native: boolean;
+  /** The app that receives keystrokes, as the operating system sees it. */
   frontmostApp(): Promise<FrontApp | null>;
   yieldFocus(): Promise<void>;
   sendKey(command: Command, mapping: KeyMapping): Promise<void>;
@@ -17,14 +16,25 @@ export const FOCUS_WAIT_MS = 600;
 const FOCUS_POLL_MS = 50;
 
 /**
- * Sends a slide key from a button (presenting bar, tray menu): the path without gestures. Clicking
- * the bar activates Magic Hand on macOS (on Windows the tray menu does), and a key sent then would
- * land in our own window. So if Magic Hand itself is in front, the focus goes back to the
- * presentation first, and the key is sent once it is there. Returns "focus" (nothing sent) if the
- * focus did not come back in time.
+ * Sends a slide key unless it would land in Magic Hand itself. Returns "focus" (nothing sent) then.
+ *
+ * Whether Magic Hand is in front is asked of the operating system (the frontmost app), never of
+ * the webview: document.hasFocus() could stay true after a click into the presentation, on macOS
+ * and on Windows, and then every swipe was dropped while the keyboard worked fine.
+ *
+ * `yieldFirst`: if Magic Hand is in front, give the focus back to the presentation, wait for it and
+ * send then. For the slide buttons (clicking the bar activates Magic Hand on macOS, the tray menu on
+ * Windows) and for swipes while presenting. Off for swipes in the main window: there Magic Hand in
+ * front is what the user is looking at, and the key would land in its own UI.
  */
-export async function sendSlideKey(command: Command, mapping: KeyMapping, deps: SlideKeyDeps): Promise<"sent" | "focus"> {
-  if (deps.native && classifyFocus(await deps.frontmostApp()) === "self") {
+export async function sendSlideKey(
+  command: Command,
+  mapping: KeyMapping,
+  deps: SlideKeyDeps,
+  { yieldFirst }: { yieldFirst: boolean },
+): Promise<"sent" | "focus"> {
+  if (classifyFocus(await deps.frontmostApp()) === "self") {
+    if (!yieldFirst) return "focus";
     await deps.yieldFocus();
     let waited = 0;
     while (classifyFocus(await deps.frontmostApp()) === "self") {
