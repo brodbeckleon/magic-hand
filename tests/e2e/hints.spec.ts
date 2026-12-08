@@ -3,19 +3,25 @@ import { TraceBuilder } from "../support/traces.ts";
 import { expect, test } from "./fixtures.ts";
 import { open, play, playFrames, updateSettings, waitLive } from "./helpers.ts";
 
+/** Magic Hand itself receives keystrokes (as the operating system would report it). */
+const inFront = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => ((window as unknown as { __frontmostApp: object }).__frontmostApp = { name: "Magic Hand", id: "ch.zhaw.magichand" }));
+
 test.describe("hints", () => {
   test.beforeEach(async ({ page }) => {
     await open(page);
     await waitLive(page);
   });
 
-  test("a key sent while Magic Hand has the focus explains where keys go; 'Got it' stops it for good", async ({ page }) => {
+  test("a swipe while Magic Hand is in front explains where keys go; 'Got it' stops it for good", async ({ page }) => {
+    await inFront(page);
     await play(page, new TraceBuilder().calibrated().move(-160, 0, 0.25).hold(0.3));
     await expect(page.getByTestId("hint-focus")).toContainText("Click into your presentation");
     await page.getByTestId("hint-ok").click();
     await expect(page.getByTestId("hint-focus")).toHaveCount(0);
     await page.reload();
     await waitLive(page);
+    await inFront(page);
     await play(page, new TraceBuilder().calibrated().move(-160, 0, 0.25).hold(0.3));
     await page.waitForTimeout(500);
     await expect(page.getByTestId("hint-focus")).toHaveCount(0);

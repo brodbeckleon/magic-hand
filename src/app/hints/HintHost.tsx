@@ -74,10 +74,8 @@ export function HintHost() {
       }
       // Slide buttons hand the focus back themselves and are not swipes.
       if ((e.kind !== "next" && e.kind !== "prev") || e.manual) return;
-      triggers++;
-      // A swipe while our own window had the focus: no key was sent (see Engine.handle).
-      if (document.hasFocus() && useUi.getState().view === "main") show("focus");
-      else if (triggers >= 3) show("present");
+      // A sent key went to another app (Magic Hand in front gives key_focus instead, see above).
+      if (++triggers >= 3) show("present");
     });
     const offFrames = engine.frames.subscribe((s) => {
       if (!s.calibrated && s.hands.length === 0) {
