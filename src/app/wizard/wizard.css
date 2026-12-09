@@ -57,6 +57,9 @@
 .talk-record { display: grid; gap: 6px; padding: 14px; border-radius: var(--radius-m); background: rgb(255 255 255 / 0.05); transition: background 200ms; }
 .talk-record[data-done="true"] { background: rgb(18 165 148 / 0.16); }
 .talk-count { margin: 4px 0 0; font-weight: 600; }
+/* The talking result can run over several lines: icon at the top, never squeezed. */
+.summary-talk.ok-note, .summary-talk.warn-note { align-items: flex-start; }
+.summary-talk svg { flex: none; margin-top: 2px; }
 .practice-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
 .practice-slot {
   display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 6px 0 10px; border-radius: var(--radius-s);

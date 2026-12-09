@@ -647,16 +647,16 @@ function TalkNote({ result, openHand }: { result: TalkTuneResult; openHand: bool
   const attrs = { "data-testid": "summary-talk", "data-verdict": result.verdict, "data-before": result.before, "data-after": result.after };
   switch (result.verdict) {
     case "none":
-      return <p className="dim small" {...attrs}>{t("wizard.summary.talkNone")}</p>;
+      return <p className="summary-talk dim small" {...attrs}>{t("wizard.summary.talkNone")}</p>;
     case "clean":
-      return <p className="ok-note" {...attrs}><Icon name="check" size={18} /> {t("wizard.summary.talkClean")}</p>;
+      return <p className="summary-talk ok-note" {...attrs}><Icon name="check" size={18} /> {t("wizard.summary.talkClean")}</p>;
     case "separated":
-      return <p className="ok-note" {...attrs}><Icon name="check" size={18} /> {t("wizard.summary.talkSeparated", { count: result.before })}</p>;
+      return <p className="summary-talk ok-note" {...attrs}><Icon name="check" size={18} /> {t("wizard.summary.talkSeparated", { count: result.before })}</p>;
     case "overlap":
       return (
-        <p className="warn-note" {...attrs}>
-          <Icon name="info" size={16} /> {t("wizard.summary.talkOverlap", { after: result.after, before: result.before })}
-          {!openHand && <> {t("wizard.summary.talkOpenHand")}</>}
+        <p className="summary-talk warn-note" {...attrs}>
+          <Icon name="info" size={16} />
+          <span>{t("wizard.summary.talkOverlap", { after: result.after, before: result.before })}{!openHand && <> {t("wizard.summary.talkOpenHand")}</>}</span>
         </p>
       );
   }
