@@ -518,6 +518,20 @@
       "handover": "Person {{n}}'s turn. Whoever has practised already, please step out of the picture so only your hand counts.",
       "handoverClaim": "Person {{n}}'s turn. With several people in view, take over first: hold an open hand (fingers up) still for about a second."
     },
+    "talk": {
+      "title": "Talk as when presenting",
+      "lead": "Explain something for about {{s}} seconds as if you were presenting, for example your last slide or what you did at the weekend. Use your hands as you always do; just don't swipe.",
+      "progress": "{{s}} of {{total}} s recorded",
+      "noHands": "Keep your hands in view: time only counts while Magic Hand sees a hand.",
+      "count_one": "So far, {{count}} movement would have changed a slide.",
+      "count_other": "So far, {{count}} movements would have changed a slide.",
+      "countNote": "With the values from your practice swipes. The next step shows what the new values change.",
+      "countdown": "Recorded. Continuing in {{s}} s.",
+      "again": "Record again",
+      "useShort": "Continue with {{s}} s",
+      "privacy": "Only hand positions are used, in memory, and they are discarded when the wizard closes.",
+      "purpose": "Talking with your hands must not change slides. Magic Hand compares these movements with your practice swipes and sets its limits in between."
+    },
     "summary": {
       "title": "Tuned to you",
       "lead": "From your {{n}} practice swipes:",
@@ -540,7 +554,17 @@
       "personTooFew_one": "{{count}} swipe, at least 2 needed: does not count",
       "personTooFew_other": "{{count}} swipes, at least 2 needed: does not count",
       "removePerson": "Remove person {{n}}",
-      "addPerson": "Let another person practise (several presenters)"
+      "addPerson": "Let another person practise (several presenters)",
+      "minSpeed": "Min. speed",
+      "minStraightness": "Min. straightness",
+      "speed": "{{v}} hand lengths/s",
+      "off": "off",
+      "talkNone": "Talking was not checked: the step was skipped.",
+      "talkClean": "While you talked, nothing would have changed a slide.",
+      "talkSeparated_one": "While you talked, {{count}} movement would have changed a slide with the values from your swipes alone. With the new values: none, and all your practice swipes still count.",
+      "talkSeparated_other": "While you talked, {{count}} movements would have changed a slide with the values from your swipes alone. With the new values: none, and all your practice swipes still count.",
+      "talkOverlap": "Some of your talking looks just like your swipes: {{after}} of {{before}} movements would still change a slide. Swipe clearly further and faster than you move your hands when talking, and try again.",
+      "talkOpenHand": "Or turn on “Only with an open hand” in the settings, so only swipes with stretched fingers count."
     },
     "done": {
       "title": "All set",
@@ -563,7 +587,8 @@
         "calibrate": "The wizard closes and you are back in the main view."
       },
       "practiceNext": "A few practice swipes for “next slide”; no slide changes.",
-      "practicePrev": "The same for “previous slide”."
+      "practicePrev": "The same for “previous slide”.",
+      "talk": "About 20 seconds of talking as when presenting; no slide changes."
     },
     "practiceNext": {
       "purpose": "Magic Hand learns how fast and how far you swipe. One direction at a time, so bringing your hand back never counts as a swipe."

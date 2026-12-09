@@ -1,10 +1,13 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { atGenerousBound, AUTOTUNE_BOUNDS, autotuneGroup, MIN_USABLE, type TunedParams } from "../../core/calibration/autotune.ts";
 import { checkFraming, meanLuma, type Check } from "../../core/calibration/framingCheck.ts";
 import { judgePracticeMove, MovementSegmenter, practiceDirection, type Movement } from "../../core/calibration/practice.ts";
-import type { PoseObs } from "../../core/types.ts";
+import { TALK_MIN_SECONDS, TALK_SECONDS, TalkRecorder, talkTriggers, tuneAgainstTalk, type TalkRecording, type TalkTuneResult } from "../../core/calibration/talk.ts";
+import type { SwipeParams } from "../../core/swipe/params.ts";
+import type { Hand, PoseObs, PreferredHand, Side } from "../../core/types.ts";
+import type { PipelineSnapshot } from "../../core/pipeline/GesturePipeline.ts";
 import { proposeZone } from "../../core/zone/proposeZone.ts";
 import type { Rect } from "../../core/zone/Zone.ts";
 import { Icon } from "../design/Icon.tsx";
@@ -29,13 +32,16 @@ function useMovements(onMovement: (m: Movement) => void): void {
   useEffect(() => {
     const seg = new MovementSegmenter();
     return engine.frames.subscribe((s) => {
-      const hands = s.speaker === null ? s.hands : s.hands.filter((h) => h.person === s.speaker);
+      const hands = speakerHands(s);
       const view = hands.find((h) => h.side === s.activeSide) ?? hands[0];
       const m = seg.update(s.t, view ? view.hand : null);
       if (m) emit(m);
     });
   }, [engine]);
 }
+
+/** The hands of the person who has the floor (one presenter: always theirs). */
+const speakerHands = (s: PipelineSnapshot) => (s.speaker === null ? s.hands : s.hands.filter((h) => h.person === s.speaker));
 
 /** Steps that are done with the hands continue by themselves: the mouse is out of reach. */
 const AUTO_NEXT_MS = 900;
@@ -316,8 +322,22 @@ export interface PracticeSwipe {
   move: Movement;
 }
 
-/** One presenter's practice swipes, per command. */
-export type PracticeSet = Record<"next" | "prev", PracticeSwipe[]>;
+/** One presenter's practice swipes, per command, and their talking (null: not recorded). */
+export type PracticeSet = Record<"next" | "prev", PracticeSwipe[]> & { talk: TalkRecording | null };
+
+const swipesOf = (people: readonly PracticeSet[]) => people.map((p) => [...p.next, ...p.prev].map((s) => s.move));
+/** The hands that may change slides. */
+const sidesOf = (preferred: PreferredHand): Side[] => (preferred === "either" ? ["left", "right"] : [preferred]);
+
+/**
+ * The values from everyone's practice swipes alone (autotuneGroup) on top of the current ones, with
+ * no speed or straightness limit: what the talking is checked against. The current values when the
+ * practice swipes are not enough to tune anything.
+ */
+export function practiceBase(people: readonly PracticeSet[], current: SwipeParams): SwipeParams {
+  const r = autotuneGroup(swipesOf(people));
+  return { ...current, ...(r.used >= MIN_USABLE ? r.params : {}), minSpeed: 0, minStraightness: 0 };
+}
 
 /** Presenters who can practise one after the other (as many as the app can tell apart). */
 export const MAX_PRACTICE_PEOPLE = 4;
@@ -405,7 +425,7 @@ export function PracticeStep({ nav, command, person = 0, people = 1, swipes, onC
         </AnimatePresence>
       </div>
       {done ? (
-        <CountdownNote total={PRACTICE_CONFIRM_MS} />
+        <CountdownNote total={PRACTICE_CONFIRM_MS} text={(sec) => t("wizard.practice.countdown", { n: PRACTICE_PER_SIDE, s: sec })} />
       ) : (
         <p className="dim small">{t("wizard.practice.note")}</p>
       )}
@@ -414,8 +434,7 @@ export function PracticeStep({ nav, command, person = 0, people = 1, swipes, onC
 }
 
 /** "All recorded, continuing in 3 s": counts down from when it appears (it remounts each time). */
-function CountdownNote({ total }: { total: number }) {
-  const { t } = useTranslation();
+function CountdownNote({ total, text }: { total: number; text: (seconds: number) => string }) {
   const [end] = useState(() => performance.now() + total);
   const [left, setLeft] = useState(total);
   useEffect(() => {
@@ -424,8 +443,95 @@ function CountdownNote({ total }: { total: number }) {
   }, [end]);
   return (
     <p className="ok-note" data-testid="auto-next" role="status">
-      <Icon name="check" size={18} /> {t("wizard.practice.countdown", { n: PRACTICE_PER_SIDE, s: Math.ceil(left / 1000) })}
+      <Icon name="check" size={18} /> {text(Math.ceil(left / 1000))}
     </p>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+/**
+ * The presenter talks for TALK_SECONDS as when presenting (time counts only while a hand is in
+ * view). The summary then sets the swipe limits between these movements and the practice swipes.
+ * Meanwhile it shows how many movements would have changed a slide with the values from the
+ * practice swipes alone. Only palm positions are kept, in memory, until the wizard closes (MHR08).
+ */
+export function TalkStep({ nav, person = 0, people = 1, recording, base, onChange }: {
+  nav: StepNav;
+  person?: number;
+  people?: number;
+  /** This presenter's finished (or kept partial) recording, null before. */
+  recording: TalkRecording | null;
+  /** The values the live count uses (practiceBase). */
+  base: SwipeParams;
+  onChange: (recording: TalkRecording | null) => void;
+}) {
+  const { t } = useTranslation();
+  const engine = useEngineInstance();
+  const sides = sidesOf(useSettings((s) => s.preferredHand));
+  const done = recording !== null && recording.seconds >= TALK_SECONDS;
+  const recorder = useRef<TalkRecorder | null>(null);
+  const [run, setRun] = useState(0);
+  const [live, setLive] = useState({ seconds: 0, count: 0, inView: true });
+  const shown = done ? { seconds: recording.seconds, count: talkTriggers(recording, base, sides).length, inView: true } : live;
+
+  const tick = useEffectEvent((rec: TalkRecording, inView: boolean) => {
+    setLive({ seconds: rec.seconds, count: talkTriggers(rec, base, sides).length, inView });
+    if (rec.seconds >= TALK_SECONDS) onChange(rec);
+  });
+  useEffect(() => {
+    if (done) return;
+    const rec = new TalkRecorder();
+    recorder.current = rec;
+    let shownAt = -Infinity;
+    const off = engine.frames.subscribe((s) => {
+      const hands = speakerHands(s);
+      const bySide: Partial<Record<Side, Hand>> = {};
+      for (const h of hands) bySide[h.side] ??= h.hand;
+      rec.update(s.t, bySide);
+      if (s.t - shownAt < 0.25) return; // a few updates per second are enough to read
+      shownAt = s.t;
+      tick(rec.recording, hands.length > 0);
+    });
+    return () => {
+      off();
+      recorder.current = null;
+    };
+  }, [engine, done, run]);
+
+  useAutoNext(done, nav.next, PRACTICE_CONFIRM_MS);
+  const again = () => {
+    onChange(null);
+    setLive({ seconds: 0, count: 0, inView: true });
+    setRun((r) => r + 1);
+  };
+  // Leaving early keeps what was recorded, if it is enough to learn from.
+  const leave = () => {
+    const partial = recorder.current?.recording;
+    if (!done && partial && partial.seconds >= TALK_MIN_SECONDS) onChange(partial);
+    nav.next();
+  };
+  const secs = Math.min(TALK_SECONDS, Math.floor(shown.seconds));
+  const title = t("wizard.talk.title");
+  return (
+    <StepFrame nav={nav} title={people > 1 ? t("wizard.practice.personTitle", { n: person + 1, title }) : title} onBack={nav.back}
+      primary={{ label: done ? t("common.next") : shown.seconds >= TALK_MIN_SECONDS ? t("wizard.talk.useShort", { s: secs }) : t("common.skip"), onClick: leave }}
+      secondary={done ? { label: t("wizard.talk.again"), onClick: again, testId: "talk-again" } : undefined}>
+      <p>{t("wizard.talk.lead", { s: TALK_SECONDS })}</p>
+      <div className="talk-record" data-testid="talk" data-done={done}>
+        <div className="progress" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={TALK_SECONDS} aria-valuenow={secs}>
+          <div style={{ width: `${(100 * secs) / TALK_SECONDS}%` }} />
+        </div>
+        <small data-testid="talk-progress">{t("wizard.talk.progress", { s: secs, total: TALK_SECONDS })}</small>
+        <p className="talk-count" data-testid="talk-count" data-count={shown.count} aria-live="polite">{t("wizard.talk.count", { count: shown.count })}</p>
+        <small className="dim">{t("wizard.talk.countNote")}</small>
+      </div>
+      {!shown.inView && !done && <p className="warn-note" data-testid="talk-no-hands"><Icon name="info" size={16} /> {t("wizard.talk.noHands")}</p>}
+      {done ? (
+        <CountdownNote total={PRACTICE_CONFIRM_MS} text={(sec) => t("wizard.talk.countdown", { s: sec })} />
+      ) : (
+        <p className="privacy-line small"><Icon name="shield" size={14} /> {t("wizard.talk.privacy")}</p>
+      )}
+    </StepFrame>
   );
 }
 
@@ -444,19 +550,32 @@ export function SummaryStep({ nav, people, onAddPerson, onRemovePerson }: {
 }) {
   const { t } = useTranslation();
   const swipe = useSettings((s) => s.swipe);
+  const preferred = useSettings((s) => s.preferredHand);
+  const openHand = useSettings((s) => s.openHand);
   const updateSwipe = useSettings((s) => s.updateSwipe);
-  const result = autotuneGroup(people.map((p) => [...p.next, ...p.prev].map((s) => s.move)));
+  const result = autotuneGroup(swipesOf(people));
   const usable = result.used >= MIN_USABLE;
   const group = people.length > 1;
-  const rows: { key: keyof TunedParams; fmt: (v: number) => string }[] = [
+  // Then against everyone's talking (a few ms per try: only when the practice or the talking changed).
+  const talk = useMemo(
+    () => (usable ? tuneAgainstTalk(practiceBase(people, swipe), swipesOf(people).flat(), people.flatMap((p) => (p.talk ? [p.talk] : [])), sidesOf(preferred)) : null),
+    [usable, people, swipe, preferred],
+  );
+  const tuned: Pick<SwipeParams, TunedKey> = talk ? pickTuned(talk.params) : { ...result.params, minSpeed: 0, minStraightness: 0 };
+  const practiceRows: { key: keyof TunedParams; fmt: (v: number) => string }[] = [
     { key: "distance", fmt: (v) => t("wizard.summary.handLengths", { v: v.toFixed(1) }) },
     { key: "window", fmt: (v) => `${(v * 1000).toFixed(0)} ms` },
     { key: "maxSlope", fmt: (v) => `${Math.round((Math.atan(v) * 180) / Math.PI)}°` },
   ];
+  const rows: { key: TunedKey; fmt: (v: number) => string }[] = [
+    ...practiceRows,
+    { key: "minSpeed", fmt: (v) => (v > 0 ? t("wizard.summary.speed", { v: v.toFixed(1) }) : t("wizard.summary.off")) },
+    { key: "minStraightness", fmt: (v) => (v > 0 ? `${Math.round(v * 100)} %` : t("wizard.summary.off")) },
+  ];
   const keep: Action = { label: t("wizard.summary.keep"), onClick: nav.finish, testId: "summary-keep" };
   return (
     <StepFrame nav={nav} title={t(group ? "wizard.summary.titleGroup" : "wizard.summary.title")} onBack={nav.back}
-      primary={usable ? { label: t("wizard.summary.use"), onClick: () => { updateSwipe(result.params); nav.finish(); }, testId: "summary-use" } : { ...keep, label: t("common.done") }}
+      primary={usable ? { label: t("wizard.summary.use"), onClick: () => { updateSwipe(tuned); nav.finish(); }, testId: "summary-use" } : { ...keep, label: t("common.done") }}
       secondary={usable ? keep : undefined}>
       {usable ? (
         <>
@@ -465,14 +584,15 @@ export function SummaryStep({ nav, people, onAddPerson, onRemovePerson }: {
             <thead><tr><th /><th>{t("wizard.summary.now")}</th><th>{t("wizard.summary.new")}</th></tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.key}>
+                <tr key={r.key} data-testid={`summary-${r.key}`}>
                   <th>{t(`wizard.summary.${r.key}`)}</th>
                   <td>{r.fmt(swipe[r.key])}</td>
-                  <td data-changed={swipe[r.key] !== result.params[r.key]}>{r.fmt(result.params[r.key])}</td>
+                  <td data-changed={swipe[r.key] !== tuned[r.key]} data-value={tuned[r.key]}>{r.fmt(tuned[r.key])}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {talk && <TalkNote result={talk} openHand={openHand} />}
           {result.counted > 1 && atGenerousBound(result.params) && (
             <p className="warn-note" data-testid="summary-generous"><Icon name="info" size={16} /> {t("wizard.summary.generous")}</p>
           )}
@@ -492,7 +612,7 @@ export function SummaryStep({ nav, people, onAddPerson, onRemovePerson }: {
                   <strong>{t("wizard.summary.person", { n: i + 1 })}</strong>
                   <small>
                     {counts
-                      ? rows.map((r) => r.fmt(own.params[r.key])).join(" · ")
+                      ? practiceRows.map((r) => r.fmt(own.params[r.key])).join(" · ")
                       : t("wizard.summary.personTooFew", { count: p.next.length + p.prev.length })}
                   </small>
                 </span>
@@ -514,6 +634,32 @@ export function SummaryStep({ nav, people, onAddPerson, onRemovePerson }: {
       )}
     </StepFrame>
   );
+}
+
+type TunedKey = keyof TunedParams | "minSpeed" | "minStraightness";
+const pickTuned = (p: SwipeParams): Pick<SwipeParams, TunedKey> => ({
+  distance: p.distance, window: p.window, maxSlope: p.maxSlope, minSpeed: p.minSpeed, minStraightness: p.minStraightness,
+});
+
+/** What the talking step found (see TalkVerdict). */
+function TalkNote({ result, openHand }: { result: TalkTuneResult; openHand: boolean }) {
+  const { t } = useTranslation();
+  const attrs = { "data-testid": "summary-talk", "data-verdict": result.verdict, "data-before": result.before, "data-after": result.after };
+  switch (result.verdict) {
+    case "none":
+      return <p className="dim small" {...attrs}>{t("wizard.summary.talkNone")}</p>;
+    case "clean":
+      return <p className="ok-note" {...attrs}><Icon name="check" size={18} /> {t("wizard.summary.talkClean")}</p>;
+    case "separated":
+      return <p className="ok-note" {...attrs}><Icon name="check" size={18} /> {t("wizard.summary.talkSeparated", { count: result.before })}</p>;
+    case "overlap":
+      return (
+        <p className="warn-note" {...attrs}>
+          <Icon name="info" size={16} /> {t("wizard.summary.talkOverlap", { after: result.after, before: result.before })}
+          {!openHand && <> {t("wizard.summary.talkOpenHand")}</>}
+        </p>
+      );
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

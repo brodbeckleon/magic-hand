@@ -75,6 +75,10 @@ test.describe("calibration wizard explains each step", () => {
     await expect(about(page)).toContainText("Next: The same for “previous slide”.");
     await page.getByTestId("wizard-next").click();
     await stepShown(page, "Practice: previous slide");
+    await expect(about(page)).toContainText("Next: About 20 seconds of talking as when presenting; no slide changes.");
+    await page.getByTestId("wizard-next").click();
+    await stepShown(page, "Talk as when presenting");
+    await expect(about(page)).toContainText("Why: Talking with your hands must not change slides.");
     await expect(about(page)).toContainText("Next: You see the values tuned to you.");
     await page.getByTestId("wizard-next").click();
     await stepShown(page, "Tuned to you");
@@ -103,22 +107,31 @@ test.describe("first-run wizard explains each step", () => {
   });
 });
 
+/** Opens the calibration and goes to the first practice step ("next slide"). */
+async function toPractice(page: import("@playwright/test").Page) {
+  await open(page);
+  await waitLive(page);
+  await page.getByTestId("open-calibrate").click();
+  await page.getByTestId("wizard-next").click(); // framing
+  await stepShown(page, "Your presenting area");
+  await play(page, new TraceBuilder().hold(3.4));
+  await page.getByTestId("zone-confirm").click();
+  // The arming step resets the calibration when it appears: hold only once it is there.
+  await stepShown(page, "Hold your hand still");
+  await play(page, new TraceBuilder().hold(1.4));
+  await stepShown(page, "Practice: next slide");
+}
+const filled = (page: import("@playwright/test").Page) => page.locator("[data-testid=practice-slot][data-on='true']");
+/** Three swipes in one direction, each brought back (the way back does not count). */
+const three = (dir: -1 | 1, dx: number, dy: number, s: number) => {
+  const b = new TraceBuilder().hold(0.3);
+  for (let i = 0; i < 3; i++) b.move(dir * dx, dy, s).hold(0.5).move(-dir * dx, -dy, s).hold(0.5);
+  return b;
+};
+type Hooks = { __magicHand: { settings: { getState(): { swipe: Record<string, number> } } } };
+const swipeSettings = (page: import("@playwright/test").Page) => page.evaluate(() => (window as never as Hooks).__magicHand.settings.getState().swipe);
+
 test.describe("practice swipes, one direction per step", () => {
-  /** Opens the calibration and goes to the first practice step ("next slide"). */
-  async function toPractice(page: import("@playwright/test").Page) {
-    await open(page);
-    await waitLive(page);
-    await page.getByTestId("open-calibrate").click();
-    await page.getByTestId("wizard-next").click(); // framing
-    await stepShown(page, "Your presenting area");
-    await play(page, new TraceBuilder().hold(3.4));
-    await page.getByTestId("zone-confirm").click();
-    // The arming step resets the calibration when it appears: hold only once it is there.
-    await stepShown(page, "Hold your hand still");
-    await play(page, new TraceBuilder().hold(1.4));
-    await stepShown(page, "Practice: next slide");
-  }
-  const filled = (page: import("@playwright/test").Page) => page.locator("[data-testid=practice-slot][data-on='true']");
   /** A brisk swipe to the left (next slide) and the hand brought back just as briskly. */
   const swipeAndBack = () => new TraceBuilder().hold(0.3).move(-220, 6, 0.28).hold(0.5).move(220, -6, 0.28).hold(0.5);
 
@@ -154,12 +167,6 @@ test.describe("practice swipes, one direction per step", () => {
 
   test("another person can practise too: the values fit both, and a person can be removed again", async ({ page }) => {
     test.setTimeout(120_000);
-    /** Three swipes in one direction, each brought back (the way back does not count). */
-    const three = (dir: -1 | 1, dx: number, dy: number, s: number) => {
-      const b = new TraceBuilder().hold(0.3);
-      for (let i = 0; i < 3; i++) b.move(dir * dx, dy, s).hold(0.5).move(-dir * dx, -dy, s).hold(0.5);
-      return b;
-    };
     const newDistance = async () =>
       parseFloat(await page.getByTestId("summary-table").locator("tbody tr").first().locator("td").nth(1).innerText());
     const practise = async (dx: number, dy: number, s: number, title: (t: string) => string) => {
@@ -168,6 +175,8 @@ test.describe("practice swipes, one direction per step", () => {
       await stepShown(page, title("Practice: previous slide"));
       await play(page, three(1, dx, dy, s));
       await expect(filled(page)).toHaveCount(3);
+      await stepShown(page, title("Talk as when presenting"));
+      await page.getByTestId("wizard-next").click(); // skipped here, see "talking as when presenting"
     };
 
     await toPractice(page);
@@ -201,7 +210,7 @@ test.describe("practice swipes, one direction per step", () => {
     await stepShown(page, "Tuned to you");
     expect(await newDistance()).toBe(solo);
     await page.getByTestId("summary-use").click();
-    const swipe = await page.evaluate(() => (window as never as { __magicHand: { settings: { getState(): { swipe: { distance: number } } } } }).__magicHand.settings.getState().swipe);
+    const swipe = await swipeSettings(page);
     expect(swipe.distance).toBeCloseTo(solo, 5);
     expect(await sentKeys(page)).toEqual([]);
   });
@@ -221,5 +230,64 @@ test.describe("practice swipes, one direction per step", () => {
     await expect(page.getByTestId("practice")).toHaveAttribute("data-direction", "right");
     await play(page, swipeAndBack()); // left and back: only the way back (right) counts here
     await expect(filled(page)).toHaveCount(1);
+  });
+});
+
+test.describe("talking as when presenting", () => {
+  test("movements as wide as a swipe but slower get a minimum speed; swipes still change slides, talking does not", async ({ page }) => {
+    test.setTimeout(120_000);
+    await toPractice(page);
+    // Brisk practice swipes: 5.5 hand lengths at about 20 hand lengths per s.
+    await play(page, three(-1, 220, 6, 0.28));
+    await expect(filled(page)).toHaveCount(3);
+    await stepShown(page, "Practice: previous slide");
+    await play(page, three(1, 220, 6, 0.28));
+    await expect(filled(page)).toHaveCount(3);
+
+    await stepShown(page, "Talk as when presenting");
+    await expect(page.getByTestId("talk-progress")).toHaveText("0 of 20 s recorded");
+    await expect(page.getByTestId("wizard-next")).toHaveText("Skip");
+    // About 21 s of explaining: 4.5 hand lengths wide, but at about 11 hand lengths per s.
+    const talk = new TraceBuilder().hold(0.5);
+    for (let i = 0; i < 14; i++) talk.move(i % 2 ? -180 : 180, 0, 0.4).hold(1.1);
+    const talking = play(page, talk);
+    await expect(page.getByTestId("talk-count")).not.toHaveAttribute("data-count", "0", { timeout: 10_000 });
+    await expect(page.getByTestId("wizard-next")).toHaveText(/Continue with \d+ s/, { timeout: 10_000 });
+    await expect(page.getByTestId("talk")).toHaveAttribute("data-done", "true", { timeout: 25_000 });
+    await expect(page.getByTestId("auto-next")).toContainText("Recorded. Continuing in");
+    await talking;
+    expect(await sentKeys(page)).toEqual([]);
+
+    await stepShown(page, "Tuned to you");
+    const note = page.getByTestId("summary-talk");
+    await expect(note).toHaveAttribute("data-verdict", "separated");
+    await expect(note).toContainText("With the new values: none");
+    expect(Number(await note.getAttribute("data-before"))).toBeGreaterThan(5);
+    const minSpeed = Number(await page.getByTestId("summary-minSpeed").locator("td").nth(1).getAttribute("data-value"));
+    expect(minSpeed).toBeGreaterThan(11.5);
+    expect(minSpeed).toBeLessThan(17);
+    await page.getByTestId("summary-use").click();
+    expect((await swipeSettings(page)).minSpeed).toBe(minSpeed);
+
+    // Back in the main view: the wide, slower movement changes nothing, a swipe still does.
+    await play(page, new TraceBuilder().hold(0.3).move(180, 0, 0.4).hold(1.2).move(-220, 6, 0.28).hold(0.5));
+    expect(await sentKeys(page)).toEqual(["next"]);
+  });
+
+  test("skipping it keeps speed and straightness off, and says so", async ({ page }) => {
+    test.setTimeout(90_000);
+    await toPractice(page);
+    await play(page, three(-1, 220, 6, 0.28));
+    await expect(filled(page)).toHaveCount(3);
+    await stepShown(page, "Practice: previous slide");
+    await play(page, three(1, 220, 6, 0.28));
+    await expect(filled(page)).toHaveCount(3);
+    await stepShown(page, "Talk as when presenting");
+    await page.getByTestId("wizard-next").click();
+    await expect(page.getByTestId("summary-talk")).toHaveAttribute("data-verdict", "none");
+    await expect(page.getByTestId("summary-minSpeed").locator("td").nth(1)).toHaveText("off");
+    await page.getByTestId("summary-use").click();
+    const swipe = await swipeSettings(page);
+    expect([swipe.minSpeed, swipe.minStraightness]).toEqual([0, 0]);
   });
 });
