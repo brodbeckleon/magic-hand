@@ -373,7 +373,7 @@
       "cameraTitle": "Die Kamera startet nicht",
       "camera": "Erlaube den Kamerazugriff in den Systemeinstellungen. Schliesse andere Apps, die die Kamera nutzen (Teams, Zoom). Unter Windows: Einstellungen → Datenschutz → Kamera → «Desktop-Apps den Zugriff erlauben».",
       "tooOftenTitle": "Es wechselt zu oft",
-      "tooOften": "Stelle die Empfindlichkeit auf «Ruhig» oder wähle eine bevorzugte Hand. Die andere Hand kann dann frei gestikulieren.",
+      "tooOften": "Starte «Kalibrieren» und rede beim Schritt «Reden wie beim Präsentieren» wie immer: Magic Hand legt die Grenzen dann zwischen deine Redegesten und deine Wischer. Oder stelle die Empfindlichkeit auf «Ruhig» oder wähle eine bevorzugte Hand; die andere Hand kann dann frei gestikulieren.",
       "notRecognizedTitle": "Wischen wird nicht erkannt",
       "notRecognized": "Wische zügiger und weiter, etwa zwei bis drei Handlängen. Sorge für Licht von vorne und bleib im Bild. Auf grosse Distanz hilft die Auflösung «Hoch».",
       "slowTitle": "Die App ist langsam",

@@ -373,7 +373,7 @@
       "cameraTitle": "The camera does not start",
       "camera": "Allow camera access in System Settings. Close other apps using the camera (Teams, Zoom). On Windows: Settings → Privacy → Camera → “Let desktop apps access your camera”.",
       "tooOftenTitle": "It changes too often",
-      "tooOften": "Set sensitivity to “Calm” or choose a preferred hand. The other hand can then gesture freely.",
+      "tooOften": "Run “Calibrate” and talk as usual in the step “Talk as when presenting”: Magic Hand then sets its limits between your talking and your swipes. Or set sensitivity to “Calm” or choose a preferred hand; the other hand can then gesture freely.",
       "notRecognizedTitle": "Swipes are not recognised",
       "notRecognized": "Swipe faster and further, about two to three hand lengths. Make sure there is light from the front and stay in view. At a large distance, the “High” resolution helps.",
       "slowTitle": "The app is slow",
