@@ -56,6 +56,7 @@ Ist es umgekehrt, `HANDEDNESS_SWAP` umstellen.
 | MHR05 | 2–3 Personen, 10 Übergaben (offene Hand, Finger nach oben, 1 s still; auch vor der Brust) | Übergabe < 2 s, 0 Tasten von Nicht-Sprechenden |
 | MHR06 | Mit 240-fps-Handyvideo 20 Wischgesten filmen: Ende der Handbewegung bis Folienwechsel | p95 < 500 ms |
 | MHR07 | 3 Minuten frei erklären, mit Händen gestikulieren | ≤ 1 Fehlauslösung |
+| MHR07 (Kalibrieren) | **Kalibrieren** mit Übungswischern und 20 s Reden, «Übernehmen»; danach 3 Minuten frei erklären, dann 20 Wischgesten | ≤ 1 Fehlauslösung und ≥ 90 % der Wischer ausgelöst; Zusammenfassung notieren (Mindesttempo, Geradheit, «x von y» bei Überschneidung) |
 | MHR08 | Netzwerkmonitor (Little Snitch / Wireshark), Dateizugriffe (fs_usage / ProcMon), Kamera-LED in Pause | 0 Verbindungen; nur `settings.json` geschrieben; LED aus |
 
 `reaktion_ms` im Protokoll misst vom Beginn der Wischbewegung bis zum Tastendruck und enthält
