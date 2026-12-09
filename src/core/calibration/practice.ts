@@ -1,3 +1,4 @@
+import type { Sample } from "../swipe/shape.ts";
 import type { Hand } from "../types.ts";
 
 /** One continuous hand movement, measured in hand lengths. */
@@ -8,6 +9,12 @@ export interface Movement {
   duration: number;
   /** Time from the start until |dx| first reached `atDistance` hand lengths (null if never). */
   timeTo: (distance: number) => number | null;
+  /**
+   * The palm positions, from the frame before the hand started to move until it came to rest, so
+   * calibration can replay the movement through a swipe detector. Kept in memory only (MHR08).
+   * Absent for movements that were not measured from frames.
+   */
+  samples?: readonly Sample[];
 }
 
 const START_SPEED = 3; // hand lengths / s
@@ -84,6 +91,7 @@ export class MovementSegmenter {
       dx,
       dy,
       duration: b.t - a.t,
+      samples: pts,
       timeTo: (distance) => {
         for (const p of pts) if (Math.abs(p.hand.cx - a.hand.cx) / scale >= distance) return p.t - a.t;
         return null;
