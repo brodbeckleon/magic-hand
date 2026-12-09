@@ -339,6 +339,9 @@ export function practiceBase(people: readonly PracticeSet[], current: SwipeParam
   return { ...current, ...(r.used >= MIN_USABLE ? r.params : {}), minSpeed: 0, minStraightness: 0 };
 }
 
+/** Enough practice swipes to tune from: only then is there anything to compare the talking with. */
+export const practiceReady = (people: readonly PracticeSet[]) => autotuneGroup(swipesOf(people)).used >= MIN_USABLE;
+
 /** Presenters who can practise one after the other (as many as the app can tell apart). */
 export const MAX_PRACTICE_PEOPLE = 4;
 
@@ -454,11 +457,14 @@ function CountdownNote({ total, text }: { total: number; text: (seconds: number)
  * view). The summary then sets the swipe limits between these movements and the practice swipes.
  * Meanwhile it shows how many movements would have changed a slide with the values from the
  * practice swipes alone. Only palm positions are kept, in memory, until the wizard closes (MHR08).
+ * Without enough practice swipes there is nothing to compare with: the step says so and records nothing.
  */
-export function TalkStep({ nav, person = 0, people = 1, recording, base, onChange }: {
+export function TalkStep({ nav, person = 0, people = 1, ready = true, recording, base, onChange }: {
   nav: StepNav;
   person?: number;
   people?: number;
+  /** Enough practice swipes (practiceReady). */
+  ready?: boolean;
   /** This presenter's finished (or kept partial) recording, null before. */
   recording: TalkRecording | null;
   /** The values the live count uses (practiceBase). */
@@ -479,7 +485,7 @@ export function TalkStep({ nav, person = 0, people = 1, recording, base, onChang
     if (rec.seconds >= TALK_SECONDS) onChange(rec);
   });
   useEffect(() => {
-    if (done) return;
+    if (done || !ready) return;
     const rec = new TalkRecorder();
     recorder.current = rec;
     let shownAt = -Infinity;
@@ -496,7 +502,7 @@ export function TalkStep({ nav, person = 0, people = 1, recording, base, onChang
       off();
       recorder.current = null;
     };
-  }, [engine, done, run]);
+  }, [engine, done, ready, run]);
 
   useAutoNext(done, nav.next, PRACTICE_CONFIRM_MS);
   const again = () => {
@@ -512,8 +518,16 @@ export function TalkStep({ nav, person = 0, people = 1, recording, base, onChang
   };
   const secs = Math.min(TALK_SECONDS, Math.floor(shown.seconds));
   const title = t("wizard.talk.title");
+  const heading = people > 1 ? t("wizard.practice.personTitle", { n: person + 1, title }) : title;
+  if (!ready) {
+    return (
+      <StepFrame nav={nav} title={heading} onBack={nav.back} primary={{ label: t("common.skip"), onClick: nav.next }}>
+        <p className="info-note" data-testid="talk-needs-practice"><Icon name="info" size={16} /> {t("wizard.talk.needsPractice")}</p>
+      </StepFrame>
+    );
+  }
   return (
-    <StepFrame nav={nav} title={people > 1 ? t("wizard.practice.personTitle", { n: person + 1, title }) : title} onBack={nav.back}
+    <StepFrame nav={nav} title={heading} onBack={nav.back}
       primary={{ label: done ? t("common.next") : shown.seconds >= TALK_MIN_SECONDS ? t("wizard.talk.useShort", { s: secs }) : t("common.skip"), onClick: leave }}
       secondary={done ? { label: t("wizard.talk.again"), onClick: again, testId: "talk-again" } : undefined}>
       <p>{t("wizard.talk.lead", { s: TALK_SECONDS })}</p>

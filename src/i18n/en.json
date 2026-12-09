@@ -530,6 +530,7 @@
       "again": "Record again",
       "useShort": "Continue with {{s}} s",
       "privacy": "Only hand positions are used, in memory, and they are discarded when the wizard closes.",
+      "needsPractice": "Magic Hand compares your talking with your practice swipes, and fewer than 2 were recorded. Go back and practise first, or skip this step.",
       "purpose": "Talking with your hands must not change slides. Magic Hand compares these movements with your practice swipes and sets its limits in between."
     },
     "summary": {

@@ -6,7 +6,7 @@ import { spring } from "../design/controls.tsx";
 import { useEngineInstance } from "../engine/context.ts";
 import { useSettings } from "../state/settings.ts";
 import { useUi, type WizardKind } from "../state/ui.ts";
-import { ArmStep, DirectionStep, DoneStep, FramingStep, MAX_PRACTICE_PEOPLE, practiceBase, PracticeStep, SummaryStep, TalkStep, WelcomeStep, ZoneStep, type PracticeSet, type StepNav } from "./steps.tsx";
+import { ArmStep, DirectionStep, DoneStep, FramingStep, MAX_PRACTICE_PEOPLE, practiceBase, practiceReady, PracticeStep, SummaryStep, TalkStep, WelcomeStep, ZoneStep, type PracticeSet, type StepNav } from "./steps.tsx";
 import "./wizard.css";
 
 const EMPTY_SET: PracticeSet = { next: [], prev: [], talk: null };
@@ -40,6 +40,7 @@ export function Wizard({ kind }: { kind: WizardKind }) {
   const swipe = useSettings((s) => s.swipe);
   // What the talking is counted against while it is recorded (the summary tunes against it).
   const talkBase = useMemo(() => practiceBase(people, swipe), [people, swipe]);
+  const talkReady = useMemo(() => practiceReady(people), [people]);
   const setPractice = (patch: Partial<PracticeSet>) => setPeople((ps) => ps.map((p, i) => (i === person ? { ...p, ...patch } : p)));
   const goTo = useCallback((target: string, direction: number) => {
     setDir(direction);
@@ -112,7 +113,7 @@ export function Wizard({ kind }: { kind: WizardKind }) {
           {step === "arm" && <ArmStep nav={nav} />}
           {step === "practiceNext" && <PracticeStep nav={nav} command="next" person={person} people={people.length} swipes={practice.next} onChange={(next) => setPractice({ next })} />}
           {step === "practicePrev" && <PracticeStep nav={nav} command="prev" person={person} people={people.length} swipes={practice.prev} onChange={(prev) => setPractice({ prev })} />}
-          {step === "talk" && <TalkStep nav={nav} person={person} people={people.length} recording={practice.talk} base={talkBase} onChange={(talk) => setPractice({ talk })} />}
+          {step === "talk" && <TalkStep nav={nav} person={person} people={people.length} ready={talkReady} recording={practice.talk} base={talkBase} onChange={(talk) => setPractice({ talk })} />}
           {step === "summary" && <SummaryStep nav={nav} people={people} onAddPerson={people.length < MAX_PRACTICE_PEOPLE ? addPerson : undefined} onRemovePerson={removePerson} />}
           {step === "done" && <DoneStep nav={nav} onPresent={() => { finish(); setView("pill"); }} />}
         </motion.div>

@@ -78,6 +78,8 @@ test.describe("calibration wizard explains each step", () => {
     await expect(about(page)).toContainText("Next: About 20 seconds of talking as when presenting; no slide changes.");
     await page.getByTestId("wizard-next").click();
     await stepShown(page, "Talk as when presenting");
+    await expect(page.getByTestId("talk-needs-practice")).toContainText("Go back and practise first");
+    await expect(page.getByTestId("talk")).toHaveCount(0);
     await expect(about(page)).toContainText("Why: Talking with your hands must not change slides.");
     await expect(about(page)).toContainText("Next: You see the values tuned to you.");
     await page.getByTestId("wizard-next").click();

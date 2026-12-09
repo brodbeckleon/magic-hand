@@ -530,6 +530,7 @@
       "again": "Nochmals aufzeichnen",
       "useShort": "Mit {{s}} s weiter",
       "privacy": "Verwendet werden nur Handpositionen, im Speicher, und sie werden beim Schliessen des Assistenten verworfen.",
+      "needsPractice": "Magic Hand vergleicht dein Reden mit deinen Übungswischern, und es wurden weniger als 2 aufgezeichnet. Geh zurück und übe zuerst, oder überspringe diesen Schritt.",
       "purpose": "Reden mit den Händen soll keine Folie wechseln. Magic Hand vergleicht diese Bewegungen mit deinen Übungswischern und legt die Grenzen dazwischen."
     },
     "summary": {
