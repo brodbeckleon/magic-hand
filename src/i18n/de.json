@@ -373,7 +373,7 @@
       "cameraTitle": "Die Kamera startet nicht",
       "camera": "Erlaube den Kamerazugriff in den Systemeinstellungen. Schliesse andere Apps, die die Kamera nutzen (Teams, Zoom). Unter Windows: Einstellungen → Datenschutz → Kamera → «Desktop-Apps den Zugriff erlauben».",
       "tooOftenTitle": "Es wechselt zu oft",
-      "tooOften": "Stelle die Empfindlichkeit auf «Ruhig» oder wähle eine bevorzugte Hand. Die andere Hand kann dann frei gestikulieren.",
+      "tooOften": "Starte «Kalibrieren» und rede beim Schritt «Reden wie beim Präsentieren» wie immer: Magic Hand legt die Grenzen dann zwischen deine Redegesten und deine Wischer. Oder stelle die Empfindlichkeit auf «Ruhig» oder wähle eine bevorzugte Hand; die andere Hand kann dann frei gestikulieren.",
       "notRecognizedTitle": "Wischen wird nicht erkannt",
       "notRecognized": "Wische zügiger und weiter, etwa zwei bis drei Handlängen. Sorge für Licht von vorne und bleib im Bild. Auf grosse Distanz hilft die Auflösung «Hoch».",
       "slowTitle": "Die App ist langsam",
@@ -518,6 +518,21 @@
       "handover": "Person {{n}} ist dran. Wer schon geübt hat, tritt bitte aus dem Bild, damit nur deine Hand zählt.",
       "handoverClaim": "Person {{n}} ist dran. Sind mehrere im Bild, übernimm zuerst: offene Hand (Finger nach oben) ca. 1 Sekunde still halten."
     },
+    "talk": {
+      "title": "Reden wie beim Präsentieren",
+      "lead": "Erkläre etwa {{s}} Sekunden lang etwas, als würdest du präsentieren, zum Beispiel deine letzte Folie oder dein Wochenende. Bewege die Hände wie immer, nur wische nicht.",
+      "progress": "{{s}} von {{total}} s aufgezeichnet",
+      "noHands": "Halte die Hände im Bild: Die Zeit läuft nur, solange Magic Hand eine Hand sieht.",
+      "count_one": "Bisher hätte {{count}} Bewegung eine Folie gewechselt.",
+      "count_other": "Bisher hätten {{count}} Bewegungen eine Folie gewechselt.",
+      "countNote": "Mit den Werten aus deinen Übungswischern. Der nächste Schritt zeigt, was die neuen Werte ändern.",
+      "countdown": "Aufgezeichnet. Weiter in {{s}} s.",
+      "again": "Nochmals aufzeichnen",
+      "useShort": "Mit {{s}} s weiter",
+      "privacy": "Verwendet werden nur Handpositionen, im Speicher, und sie werden beim Schliessen des Assistenten verworfen.",
+      "needsPractice": "Magic Hand vergleicht dein Reden mit deinen Übungswischern, und es wurden weniger als 2 aufgezeichnet. Geh zurück und übe zuerst, oder überspringe diesen Schritt.",
+      "purpose": "Reden mit den Händen soll keine Folie wechseln. Magic Hand vergleicht diese Bewegungen mit deinen Übungswischern und legt die Grenzen dazwischen."
+    },
     "summary": {
       "title": "Auf dich abgestimmt",
       "lead": "Aus deinen {{n}} Übungsgesten:",
@@ -540,7 +555,17 @@
       "personTooFew_one": "{{count}} Wischer, mindestens 2 nötig: zählt nicht",
       "personTooFew_other": "{{count}} Wischer, mindestens 2 nötig: zählt nicht",
       "removePerson": "Person {{n}} entfernen",
-      "addPerson": "Weitere Person üben lassen (mehrere Vortragende)"
+      "addPerson": "Weitere Person üben lassen (mehrere Vortragende)",
+      "minSpeed": "Min. Tempo",
+      "minStraightness": "Min. Geradheit",
+      "speed": "{{v}} Handlängen/s",
+      "off": "aus",
+      "talkNone": "Reden wurde nicht geprüft: Der Schritt wurde übersprungen.",
+      "talkClean": "Während du geredet hast, hätte nichts eine Folie gewechselt.",
+      "talkSeparated_one": "Während du geredet hast, hätte mit den Werten aus deinen Wischern allein {{count}} Bewegung eine Folie gewechselt. Mit den neuen Werten: keine, und alle deine Übungswischer zählen weiterhin.",
+      "talkSeparated_other": "Während du geredet hast, hätten mit den Werten aus deinen Wischern allein {{count}} Bewegungen eine Folie gewechselt. Mit den neuen Werten: keine, und alle deine Übungswischer zählen weiterhin.",
+      "talkOverlap": "Ein Teil deiner Redegesten sieht genau wie deine Wischer aus: {{after}} von {{before}} Bewegungen würden weiterhin eine Folie wechseln. Wische deutlich weiter und schneller, als du beim Reden die Hände bewegst, und versuche es nochmals.",
+      "talkOpenHand": "Oder schalte in den Einstellungen «Nur mit offener Hand» ein, dann zählen nur Wischer mit gestreckten Fingern."
     },
     "done": {
       "title": "Alles bereit",
@@ -563,7 +588,8 @@
         "calibrate": "Der Assistent schliesst sich, und du bist zurück in der Hauptansicht."
       },
       "practiceNext": "Ein paar Übungswischer für «Nächste Folie», dabei wechselt keine Folie.",
-      "practicePrev": "Dasselbe für «Vorherige Folie»."
+      "practicePrev": "Dasselbe für «Vorherige Folie».",
+      "talk": "Etwa 20 Sekunden reden wie beim Präsentieren, dabei wechselt keine Folie."
     },
     "practiceNext": {
       "purpose": "Magic Hand lernt, wie schnell und wie weit du wischst. Eine Richtung nach der anderen, damit das Zurückführen der Hand nie als Wischgeste zählt."

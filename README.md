@@ -197,7 +197,7 @@ erscheint, wird wieder jedes Bild ausgewertet.
 
 | Knopf | Was er macht |
 |-------|--------------|
-| **Kalibrieren** | Geführter Ablauf: Licht- und Abstandsprüfung, Präsentationsbereich, Hand ruhig halten, dann je 3 Übungswischer in zwei getrennten Schritten (zuerst «Nächste Folie», dann «Vorherige Folie»; das Zurückführen der Hand zählt nicht). Jeder aufgezeichnete Wischer lässt sich löschen und wiederholen. Danach schlägt Magic Hand auf dich abgestimmte Werte vor (Weite, Tempo, Winkel). Bei mehreren Vortragenden kann über «Weitere Person üben lassen» jede Person nacheinander üben (bis 4): Die Werte reichen dann für alle (kürzeste Weite, längste Dauer, steilster Winkel), und einzelne Personen lassen sich wieder entfernen. |
+| **Kalibrieren** | Geführter Ablauf: Licht- und Abstandsprüfung, Präsentationsbereich, Hand ruhig halten, dann je 3 Übungswischer in zwei getrennten Schritten (zuerst «Nächste Folie», dann «Vorherige Folie»; das Zurückführen der Hand zählt nicht). Jeder aufgezeichnete Wischer lässt sich löschen und wiederholen. Dann etwa 20 Sekunden reden wie beim Präsentieren (Hände wie immer bewegen, nicht wischen); die Zeit läuft nur, solange eine Hand im Bild ist. Danach schlägt Magic Hand auf dich abgestimmte Werte vor (Weite, Dauer, Winkel). Hätte das Reden mit diesen Werten Folien gewechselt, legt Magic Hand ein Mindesttempo, eine längere Mindestweite oder eine Mindest-Geradheit fest, und zwar zwischen deinen Redegesten und deinen Wischern: Alle Übungswischer zählen weiterhin. Sehen manche Redegesten genau wie die Wischer aus, sagt die Zusammenfassung das. Bei mehreren Vortragenden kann über «Weitere Person üben lassen» jede Person nacheinander üben (bis 4): Die Werte reichen dann für alle (kürzeste Weite, längste Dauer, steilster Winkel), und einzelne Personen lassen sich wieder entfernen. |
 | **Hilfe** | Erste Schritte mit Animationen, **«Jetzt ausprobieren»** (zeigt live, was erkannt wurde, ohne Tasten zu senden), Probleme lösen, Datenschutz. |
 | **Einstellungen** | Siehe unten. |
 
@@ -264,7 +264,7 @@ Kamerabild markiert, die anderen sind abgedunkelt.
 | Gesten funktionieren im Raum nicht (Licht, Abstand) | Folien mit **←** / **→** in der Leiste oder im Menü des Magic-Hand-Symbols wechseln; geht auch in der Pause. |
 | Kamera startet nicht | Kamerazugriff in den Systemeinstellungen erlauben; andere Apps schliessen, die die Kamera nutzen (Teams, Zoom). |
 | macOS fragt immer wieder nach Berechtigungen | Siehe [macOS fragt immer wieder nach Kamera oder Bedienungshilfen](#macos-fragt-immer-wieder-nach-kamera-oder-bedienungshilfen). |
-| Wechselt zu oft | Empfindlichkeit «Ruhig» oder eine bevorzugte Hand wählen; die andere Hand kann dann frei gestikulieren. |
+| Wechselt zu oft | **Kalibrieren** und beim Schritt «Reden wie beim Präsentieren» normal reden: Magic Hand stellt die Grenzen dann zwischen deine Redegesten und deine Wischer. Oder Empfindlichkeit «Ruhig» oder eine bevorzugte Hand wählen; die andere Hand kann dann frei gestikulieren. |
 | Wischen wird nicht erkannt | Zügiger und weiter wischen, Licht von vorne. Auf Distanz hilft die Auflösung «Hoch». Oder **Kalibrieren**. |
 | App ist langsam | Auflösung «Niedrig» wählen. |
 
@@ -282,7 +282,7 @@ Mehr in der App unter **Hilfe → Probleme lösen**.
 | MHR04 | Niedrige Auflösung | Wie MHR03, Auflösung 320×240 wählbar | Property-Test, manuell |
 | MHR05 | Mehrere Vortragende | Personen-Tracking, Handzeichen, automatische Sprecherwahl | Unit-, Pipeline- und e2e-Tests, manuell |
 | MHR06 | Verzögerung < 0.5 s | Analyse im Hintergrund-Thread; Messwerte p50/p95 in den Entwicklerwerkzeugen | Studienmodus, Handyvideo (manuell) |
-| MHR07 | Erklärgesten unterscheiden | Mindestweite, Mindesttempo, Winkel, Rückholzeit, Ausholbewegung (Wischen kurz zurückgehalten: kehrt die Hand sofort schneller um, zählt nur die zweite Geste), bevorzugte Hand | Golden- und Property-Tests, Studienmodus |
+| MHR07 | Erklärgesten unterscheiden | Mindestweite, Mindesttempo, Winkel, Rückholzeit, Ausholbewegung (Wischen kurz zurückgehalten: kehrt die Hand sofort schneller um, zählt nur die zweite Geste), bevorzugte Hand; beim Kalibrieren Spitzentempo, Weite und Geradheit zwischen Redegesten und Übungswischer gelegt | Golden- und Property-Tests, Unit- und e2e-Tests (Reden), Studienmodus |
 | MHR08 | Datenschutz | Nur lokal, keine Speicherung, kein Netzwerk, Kamera aus in der Pause | e2e prüft null Netzwerkanfragen, CI-Bundle-Prüfung |
 
 Das manuelle Testprotokoll steht in [docs/testing.md](docs/testing.md).

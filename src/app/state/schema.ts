@@ -23,11 +23,14 @@ export type Zone = z.infer<typeof zoneSchema>;
 export const RESOLUTIONS = ["320x240", "640x480", "1280x720"] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
 
-/** maxSlope 0.75 ≈ 37°, 1.0 = 45°, 1.3 ≈ 52° of tilt allowed. */
+/**
+ * maxSlope 0.75 ≈ 37°, 1.0 = 45°, 1.3 ≈ 52° of tilt allowed. No preset limits speed or straightness:
+ * those only come from a calibration that compared the presenter's swipes with their talking.
+ */
 export const SENSITIVITY_PRESETS = {
-  low: { distance: 3.0, window: 0.45, maxSlope: 0.75 },
-  normal: { distance: 2.5, window: 0.5, maxSlope: 1.0 },
-  high: { distance: 2.0, window: 0.6, maxSlope: 1.3 },
+  low: { distance: 3.0, window: 0.45, maxSlope: 0.75, minSpeed: 0, minStraightness: 0 },
+  normal: { distance: 2.5, window: 0.5, maxSlope: 1.0, minSpeed: 0, minStraightness: 0 },
+  high: { distance: 2.0, window: 0.6, maxSlope: 1.3, minSpeed: 0, minStraightness: 0 },
 } as const;
 export type Sensitivity = keyof typeof SENSITIVITY_PRESETS | "custom";
 
@@ -151,7 +154,7 @@ export function parseSettings(raw: unknown): Settings {
 /** Which preset the current swipe parameters correspond to. */
 export function sensitivityOf(swipe: SwipeParams): Sensitivity {
   for (const [name, p] of Object.entries(SENSITIVITY_PRESETS)) {
-    if (swipe.distance === p.distance && swipe.window === p.window && swipe.maxSlope === p.maxSlope) return name as Sensitivity;
+    if ((Object.keys(p) as (keyof typeof p)[]).every((k) => swipe[k] === p[k])) return name as Sensitivity;
   }
   return "custom";
 }

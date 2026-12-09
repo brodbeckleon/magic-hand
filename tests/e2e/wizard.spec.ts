@@ -110,6 +110,9 @@ test.describe("calibration wizard", () => {
     await expect(page.locator(".pip[data-on='true']")).toHaveCount(3);
     expect(await sentKeys(page)).toEqual([]);
 
+    // Talking as when presenting: skipped here (recorded in calibration.spec.ts).
+    await stepShown(page, "Talk as when presenting");
+    await page.getByTestId("wizard-next").click();
     await expect(page.getByTestId("summary-table")).toBeVisible({ timeout: 10_000 });
     await page.getByTestId("summary-use").click();
     await expect(wizard).toHaveCount(0);
