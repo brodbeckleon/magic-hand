@@ -1,6 +1,7 @@
 import { clamp, dist, upperMedian } from "../geometry.ts";
 import type { Hand } from "../types.ts";
 import { DEFAULT_SWIPE_PARAMS, type SwipeParams } from "./params.ts";
+import { onsetIndex, straightness, topSpeed } from "./shape.ts";
 
 export type SwipeEvent = "calibrated" | "next" | "prev" | "ignored_dir" | "ignored_return" | "ignored_windup";
 
@@ -18,6 +19,9 @@ export interface HistoryEntry {
  *   - a wide movement (at least `distance` hand lengths, so independent of camera distance, MHR03)
  *     within at most `window` seconds; hand shape does not matter,
  *   - mostly horizontal,
+ *   - optionally (calibration sets them, 0 = off) fast enough at its peak (`minSpeed`) and straight
+ *     enough (`minStraightness`); a movement that is far enough but not yet fast or straight enough
+ *     is not a swipe yet, it may still become one within the window,
  *   - followed by a return period of `returnTime` seconds in which movements (typically bringing
  *     the hand back) trigger nothing, not even the opposite direction.
  *
@@ -37,6 +41,9 @@ export class SwipeDetector {
   lastDx = 0;
   /** Start of the most recently triggered movement (for the reaction time). */
   onset = 0;
+  /** Top speed (hand lengths per s) and straightness (0..1) of the most recently triggered movement. */
+  lastSpeed = 0;
+  lastStraightness = 0;
 
   private _history: HistoryEntry[] = [];
   private calibStart: number | null = null;
@@ -71,6 +78,8 @@ export class SwipeDetector {
     this.progress = 0;
     this.lastDx = 0;
     this.onset = 0;
+    this.lastSpeed = 0;
+    this.lastStraightness = 0;
   }
 
   /** Marks the detector as calibrated without the hold-still step (e.g. armed by a palm claim). */
@@ -166,6 +175,9 @@ export class SwipeDetector {
     this.progress = clamp(dx / threshold, -1, 1);
 
     if (Math.hypot(dx, dy) < threshold) return null;
+    // Far enough, but too slow or too curved: not (yet) a swipe; it may still become one within the window.
+    if (p.minSpeed > 0 && topSpeed(this._history, ref) < p.minSpeed) return null;
+    if (p.minStraightness > 0 && straightness(this._history, threshold) < p.minStraightness) return null;
 
     const swipe = this._history;
     this._history = [];
@@ -177,7 +189,9 @@ export class SwipeDetector {
     }
     this.returnUntil = t + p.returnTime;
     this.lastDx = dx / ref;
-    this.onset = SwipeDetector.findOnset(swipe, threshold);
+    this.onset = swipe[onsetIndex(swipe, threshold)]!.t;
+    this.lastSpeed = topSpeed(swipe, ref);
+    this.lastStraightness = straightness(swipe, threshold);
     return dx < 0 ? "next" : "prev"; // swipe left = next slide
   }
 
@@ -197,15 +211,5 @@ export class SwipeDetector {
       return "calibrated";
     }
     return null;
-  }
-
-  /** Last frame before the hand noticeably (10 % of the threshold) started to move. */
-  private static findOnset(swipe: readonly HistoryEntry[], threshold: number): number {
-    const h0 = swipe[0]!.hand;
-    for (let i = 1; i < swipe.length; i++) {
-      const h = swipe[i]!.hand;
-      if (Math.hypot(h.cx - h0.cx, h.cy - h0.cy) > 0.1 * threshold) return swipe[i - 1]!.t;
-    }
-    return swipe[0]!.t;
   }
 }
